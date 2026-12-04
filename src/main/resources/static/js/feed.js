@@ -6,13 +6,18 @@ const count = document.getElementById('postCount');
 
 let currentUsername = '';
 
-const unlockPanel = document.getElementById('unlockPanel');
 const passwordInput = document.getElementById('decryptPassword');
 const decryptButton = document.getElementById('decryptButton');
 const unlockMessage = document.getElementById('unlockMessage');
 
 // 保存后台返回的密文，不保存明文帖子
 let encryptedPayload = null;
+
+// 当前页面内存中缓存成功使用的密钥
+let cachedDecryptPassword = '';
+
+// 防止快速连续搜索导致旧请求覆盖新请求
+let requestId = 0;
 
 // HTML 特殊字符转义
 function esc(s) {
@@ -24,7 +29,6 @@ function esc(s) {
         "'": '&#39;'
     }[c]));
 }
-
 
 // 安全检查 URL
 function safeUrl(url) {
@@ -41,12 +45,10 @@ function safeUrl(url) {
     }
 }
 
-
 // 获取帖子创建时间
 function getCreateAt(post) {
     return post.createAt || post.createdAt || '';
 }
-
 
 // 解析时间，用于排序
 function parseCreateAt(value) {
@@ -94,7 +96,6 @@ function parseCreateAt(value) {
     return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
-
 // 格式化时间：yyyyMMdd HH:mm:ss
 function formatCreateAt(value) {
     if (!value) {
@@ -131,7 +132,6 @@ function formatCreateAt(value) {
     );
 }
 
-
 // 按创建时间倒序排序
 function sortPosts(posts) {
     return [...posts].sort((a, b) => {
@@ -139,7 +139,6 @@ function sortPosts(posts) {
                parseCreateAt(getCreateAt(a));
     });
 }
-
 
 // 生成帖子卡片
 function card(p) {
@@ -226,7 +225,6 @@ function card(p) {
     `;
 }
 
-
 // 检查文字是否超出显示范围
 function updateExpandButtons() {
 
@@ -239,7 +237,6 @@ function updateExpandButtons() {
             return;
         }
 
-        // 判断文字是否超过默认显示行数
         const isOverflow = text.scrollHeight > text.clientHeight + 2;
 
         button.classList.toggle('visible', isOverflow);
@@ -247,8 +244,6 @@ function updateExpandButtons() {
     });
 }
 
-
-// 渲染帖子
 // 渲染解密后的帖子
 function renderPosts(posts) {
 
@@ -351,11 +346,11 @@ async function decryptPayload(payload, password) {
     return JSON.parse(jsonText);
 }
 
-// 点击确定后才执行解密和渲染
+// 点击DE后执行和渲染
 async function decryptAndRender() {
 
     if (!encryptedPayload) {
-        unlockMessage.textContent = '请先查询帖子';
+        unlockMessage.textContent = '请先搜索';
         unlockMessage.className = 'unlock-message error';
         return;
     }
@@ -363,14 +358,15 @@ async function decryptAndRender() {
     const password = passwordInput.value;
 
     if (!password) {
-        unlockMessage.textContent = '请输入';
+        unlockMessage.textContent = '请输入DE';
         unlockMessage.className = 'unlock-message error';
+        passwordInput.focus();
         return;
     }
 
     decryptButton.disabled = true;
 
-    unlockMessage.textContent = '正在…';
+    unlockMessage.textContent = '正在DE…';
     unlockMessage.className = 'unlock-message';
 
     try {
@@ -382,22 +378,28 @@ async function decryptAndRender() {
 
         renderPosts(posts);
 
-        unlockMessage.textContent = '成功';
+        // 只有DE成功后才缓存密码
+        cachedDecryptPassword = password;
+
+        unlockMessage.textContent = 'DE成功';
         unlockMessage.className = 'unlock-message success';
 
     } catch (error) {
 
-        console.error('Decrypt failed:', error);
+        console.error('DE failed:', error);
 
         unlockMessage.textContent =
-            '失败';
+            'DE失败';
 
         unlockMessage.className = 'unlock-message error';
 
-        // 解密失败不显示任何帖子
+        // 解密失败不显示帖子
         grid.innerHTML = '';
-        count.textContent = '等待';
+        count.textContent = '等待DE';
         empty.hidden = true;
+
+        // 不缓存错误密钥
+        cachedDecryptPassword = '';
 
     } finally {
 
@@ -405,16 +407,11 @@ async function decryptAndRender() {
     }
 }
 
+// 请求后台
+async function fetchPosts(username) {
 
-// 请求后台帖子数据
-// 请求后台获取加密帖子
-async function fetchPosts(username = '') {
-
-    let url = '/api/posts';
-
-    if (username) {
-        url += '?username=' + encodeURIComponent(username);
-    }
+    const url = '/api/posts?username=' +
+        encodeURIComponent(username);
 
     const response = await fetch(url, {
         cache: 'no-store'
@@ -438,43 +435,46 @@ async function fetchPosts(username = '') {
         !payload.ciphertext ||
         !payload.iterations
     ) {
-        throw new Error(payload.error || '后台加密数据格式不正确');
+        throw new Error(payload.error);
     }
 
     return payload;
 }
 
-
-// 加载帖子
-// 加载默认列表或当前搜索用户
+// 加载当前搜索用户
 async function load() {
-// 没有搜索用户名时，不请求后台
+
     if (!currentUsername) {
         grid.innerHTML = '';
         empty.hidden = true;
-        unlockPanel.classList.remove('visible');
 
-        statusLine.textContent = '请输入';
+        statusLine.textContent = '请输入开始查询';
         count.textContent = '等待查询';
+
+        unlockMessage.textContent = '';
 
         return;
     }
 
+    const thisRequestId = ++requestId;
+
     grid.innerHTML = '';
     empty.hidden = true;
-
-    unlockPanel.classList.remove('visible');
-    passwordInput.value = '';
-    unlockMessage.textContent = '';
 
     encryptedPayload = null;
 
     statusLine.textContent = '正在获取…';
     count.textContent = '加载中…';
 
+    unlockMessage.textContent = '';
+
     try {
 
         const payload = await fetchPosts(currentUsername);
+
+        if (thisRequestId !== requestId) {
+            return;
+        }
 
         if (payload === null) {
             return;
@@ -482,36 +482,47 @@ async function load() {
 
         encryptedPayload = payload;
 
-        unlockPanel.classList.add('visible');
+        statusLine.textContent = currentUsername + ' 查询成功'+payload.total;
 
-        statusLine.textContent = currentUsername + ' 成功'+payload.total;
+        count.textContent = '等待DE';
 
-        count.textContent = '等待';
+        // 如果已经成功输入过DE，自动DE
+        if (cachedDecryptPassword) {
 
-        passwordInput.focus();
+            passwordInput.value = cachedDecryptPassword;
+
+            await decryptAndRender();
+
+        } else {
+
+            unlockMessage.textContent =
+                '查询成功，请输入DE';
+
+            unlockMessage.className = 'unlock-message';
+
+            passwordInput.focus();
+        }
 
     } catch (error) {
+
+        if (thisRequestId !== requestId) {
+            return;
+        }
 
         statusLine.textContent = '加载失败：' + error.message;
         count.textContent = '暂不可用';
     }
 }
 
-
-// 搜索指定 X 用户
-// 搜索指定 X 用户
+// 搜索
 async function searchUser() {
-
     const input = document.getElementById('userSearch');
-
     const username = input.value.trim().replace(/^@/, '');
-
     currentUsername = username;
-
     await load();
 }
 
-// 点击确定解密
+// 点击解密按钮
 decryptButton.addEventListener('click', decryptAndRender);
 
 // 在密码框按 Enter 也可以解密
@@ -539,7 +550,6 @@ grid.addEventListener('click', e => {
         : '展开全文 ↓';
 
 });
-
 
 // 点击加载图片
 grid.addEventListener('click', e => {
@@ -579,7 +589,7 @@ grid.addEventListener('click', e => {
         const img = document.createElement('img');
 
         img.src = safeImageUrl;
-        img.alt = 'X 帖子图片';
+        img.alt = '图片';
         img.loading = 'lazy';
 
         wrap.appendChild(img);
@@ -589,16 +599,13 @@ grid.addEventListener('click', e => {
 
 });
 
-
-// 刷新按钮
+// 刷新按钮：重新获取当前用户帖子
 document.getElementById('refresh')
     .addEventListener('click', load);
-
 
 // 搜索按钮
 document.getElementById('searchUser')
     .addEventListener('click', searchUser);
-
 
 // 搜索框按 Enter
 document.getElementById('userSearch')
@@ -610,10 +617,14 @@ document.getElementById('userSearch')
 
     });
 
-
 // 退出登录
 document.getElementById('logout')
     .addEventListener('click', async () => {
+
+        // 清除当前页面缓存的密钥
+        cachedDecryptPassword = '';
+        encryptedPayload = null;
+        passwordInput.value = '';
 
         await fetch('/api/logout', {
             method: 'POST'
@@ -622,7 +633,6 @@ document.getElementById('logout')
         location.href = '/';
 
     });
-
 
 // 页面初始化
 load();

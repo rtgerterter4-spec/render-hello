@@ -8,16 +8,23 @@
     <link rel="stylesheet" href="/css/app.css" />
 
     <style>
-        /* 顶部搜索框 */
-        .user-search {
+        /* 顶部搜索和解密区域 */
+        .user-search,
+        .decrypt-search {
             display: flex;
             align-items: center;
             gap: 6px;
             margin-left: auto;
-            margin-right: 12px;
+            margin-right: 8px;
         }
 
-        .user-search input {
+        .decrypt-search {
+            margin-left: 0;
+        }
+
+        /* 搜索框和解密框统一样式 */
+        .user-search input,
+        .decrypt-search input {
             width: 150px;
             height: 34px;
             box-sizing: border-box;
@@ -30,12 +37,33 @@
             font-size: 13px;
         }
 
-        .user-search input:focus {
+        .user-search input:focus,
+        .decrypt-search input:focus {
             border-color: #888;
         }
 
-        .user-search input::placeholder {
+        .user-search input::placeholder,
+        .decrypt-search input::placeholder {
             color: #888;
+        }
+
+        /* 解密状态提示 */
+        .unlock-message {
+            position: absolute;
+            top: 58px;
+            right: 150px;
+            min-height: 18px;
+            font-size: 12px;
+            color: #999;
+            z-index: 10;
+        }
+
+        .unlock-message.error {
+            color: #ff8585;
+        }
+
+        .unlock-message.success {
+            color: #80d9a4;
         }
 
         /* 网格布局：从左到右，从上到下 */
@@ -196,89 +224,32 @@
                 height: 420px;
             }
 
-            .user-search {
-                margin-right: 5px;
+            .topbar {
+                gap: 5px;
+                flex-wrap: wrap;
             }
 
-            .user-search input {
+            .user-search {
+                margin-left: auto;
+                margin-right: 0;
+            }
+
+            .decrypt-search {
+                margin-right: 0;
+            }
+
+            .user-search input,
+            .decrypt-search input {
                 width: 105px;
             }
 
-            .topbar {
-                gap: 5px;
+            .unlock-message {
+                position: static;
+                width: 100%;
+                padding: 0 12px;
+                box-sizing: border-box;
             }
         }
-
-        /* 解密区域 */
-.unlock-panel {
-    display: none;
-    max-width: 560px;
-    margin: 22px auto;
-    padding: 20px;
-    border: 1px solid #383838;
-    border-radius: 12px;
-    background: #202020;
-}
-
-.unlock-panel.visible {
-    display: block;
-}
-
-.unlock-panel h2 {
-    margin: 0 0 8px;
-    font-size: 18px;
-    color: #fff;
-}
-
-.unlock-panel p {
-    margin: 0;
-    color: #999;
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-.unlock-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 14px;
-}
-
-.unlock-row input {
-    flex: 1;
-    min-width: 0;
-    height: 36px;
-    box-sizing: border-box;
-    padding: 0 12px;
-    border: 1px solid #383838;
-    border-radius: 18px;
-    outline: none;
-    background: #151515;
-    color: #fff;
-}
-
-.unlock-row input:focus {
-    border-color: #888;
-}
-
-.unlock-message {
-    min-height: 20px;
-    margin-top: 10px;
-    font-size: 13px;
-}
-
-.unlock-message.error {
-    color: #ff8585;
-}
-
-.unlock-message.success {
-    color: #80d9a4;
-}
-
-@media (max-width: 600px) {
-    .unlock-row {
-        flex-direction: column;
-    }
-}
     </style>
 </head>
 
@@ -293,9 +264,6 @@
         <span>l</span>
         <span>o</span>
     </a>
-
-    <div class="topbar-sub">X READER</div>
-
     <div class="user-search">
         <input
                 type="text"
@@ -306,47 +274,40 @@
         <button id="searchUser" class="top-action">搜索</button>
     </div>
 
+    <div class="decrypt-search">
+        <input
+                id="decryptPassword"
+                autocomplete="new-password"
+        />
+        <button id="decryptButton" class="top-action">
+            DE
+        </button>
+    </div>
+
     <button id="refresh" class="top-action">刷新</button>
     <button id="logout" class="top-action">退出</button>
 
 </header>
 
+<!-- 解密结果提示 -->
+<div id="unlockMessage" class="unlock-message"></div>
+
 <main class="feed-wrap">
 
     <div class="feed-heading">
-
-        <div>
-            <p class="eyebrow">YOUR PERSONAL TIMELINE</p>
-            <h1>最新动态</h1>
-        </div>
 
         <div id="postCount" class="post-count">加载中…</div>
 
     </div>
 
     <div id="status" class="status-line">
-        正在获取…
+        请输入
     </div>
-    <!-- 查询成功后显示的解密区域 -->
-    <section id="unlockPanel" class="unlock-panel">
-        <div class="unlock-row">
-            <input
-                    id="decryptPassword"
-                    autocomplete="off"
-            />
 
-            <button id="decryptButton" class="top-action">
-                确定
-            </button>
-        </div>
-
-        <div id="unlockMessage" class="unlock-message"></div>
-
-    </section>
     <section id="postGrid" class="masonry"></section>
 
     <div id="empty" class="empty-state" hidden>
-        暂时没有获取到帖子
+        暂时没有获取到数据
     </div>
 
 </main>
