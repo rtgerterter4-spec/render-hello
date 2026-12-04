@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -5,9 +6,215 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Hello Feed</title>
     <link rel="stylesheet" href="/css/app.css" />
+
+    <style>
+        /* 顶部搜索框 */
+        .user-search {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+            margin-right: 12px;
+        }
+
+        .user-search input {
+            width: 150px;
+            height: 34px;
+            box-sizing: border-box;
+            padding: 0 12px;
+            border: 1px solid #383838;
+            border-radius: 18px;
+            outline: none;
+            background: #202020;
+            color: #fff;
+            font-size: 13px;
+        }
+
+        .user-search input:focus {
+            border-color: #888;
+        }
+
+        .user-search input::placeholder {
+            color: #888;
+        }
+
+        /* 网格布局：从左到右，从上到下 */
+        .feed-wrap .masonry {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-flow: row;
+            align-items: start;
+            gap: 18px;
+        }
+
+        /* 所有卡片统一高度 */
+        .feed-wrap .post-card {
+            display: flex;
+            flex-direction: column;
+            height: 420px;
+            min-width: 0;
+            box-sizing: border-box;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+
+        /* 展开后的卡片允许增加高度 */
+        .feed-wrap .post-card.expanded {
+            height: auto;
+            min-height: 420px;
+            overflow: visible;
+        }
+
+        .post-card .author-row {
+            flex-shrink: 0;
+        }
+
+        /* 卡片主体 */
+        .post-main {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            padding: 12px 15px;
+        }
+
+        .post-card.expanded .post-main {
+            overflow: visible;
+        }
+
+        /* 帖子文字默认最多显示 5 行 */
+        .post-text {
+            font-size: 14px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
+            line-clamp: 5;
+            overflow: hidden;
+        }
+
+        /* 展开后的完整文字 */
+        .post-card.expanded .post-text {
+            display: block;
+            overflow: visible;
+            -webkit-line-clamp: unset;
+            line-clamp: unset;
+        }
+
+        /* 展开 / 收起按钮 */
+        .expand-button {
+            display: none;
+            margin-top: 8px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: #65aaff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .expand-button.visible {
+            display: inline-block;
+        }
+
+        .expand-button:hover {
+            color: #fff;
+        }
+
+        /* 图片占位区域 */
+        .media-placeholder {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            font-size: 12px;
+        }
+
+        .media-placeholder small {
+            display: block;
+            color: #888;
+        }
+
+        .load-images {
+            padding: 5px 9px;
+            border: 1px solid #555;
+            border-radius: 6px;
+            background: transparent;
+            color: #ddd;
+            cursor: pointer;
+        }
+
+        /* 已加载图片 */
+        .loaded-images {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 145px;
+            overflow-y: auto;
+            margin-top: 12px;
+        }
+
+        .loaded-images img {
+            display: block;
+            width: 100%;
+            max-height: 130px;
+            object-fit: contain;
+            border-radius: 7px;
+        }
+
+        /* 卡片底部时间 */
+        .post-card .post-bottom {
+            flex-shrink: 0;
+            margin-top: auto;
+            padding: 10px 15px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 平板：两列 */
+        @media (max-width: 1000px) {
+            .feed-wrap .masonry {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* 手机：一列 */
+        @media (max-width: 600px) {
+            .feed-wrap .masonry {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .feed-wrap .post-card {
+                height: 420px;
+            }
+
+            .user-search {
+                margin-right: 5px;
+            }
+
+            .user-search input {
+                width: 105px;
+            }
+
+            .topbar {
+                gap: 5px;
+            }
+        }
+    </style>
 </head>
+
 <body class="feed-body">
+
 <header class="topbar">
+
     <a class="mini-logo" href="/feed">
         <span>H</span>
         <span>e</span>
@@ -15,28 +222,36 @@
         <span>l</span>
         <span>o</span>
     </a>
+
     <div class="topbar-sub">X READER</div>
+
+    <!-- X 用户搜索框 -->
     <div class="user-search">
         <input
                 type="text"
                 id="userSearch"
+                placeholder="搜索 X 用户..."
                 autocomplete="off"
         />
-        <button id="searchUser" class="top-action">百度</button>
+        <button id="searchUser" class="top-action">搜索</button>
     </div>
 
     <button id="refresh" class="top-action">刷新</button>
     <button id="logout" class="top-action">退出</button>
+
 </header>
 
 <main class="feed-wrap">
+
     <div class="feed-heading">
+
         <div>
             <p class="eyebrow">YOUR PERSONAL TIMELINE</p>
             <h1>最新动态</h1>
         </div>
 
         <div id="postCount" class="post-count">加载中…</div>
+
     </div>
 
     <div id="status" class="status-line">
@@ -46,8 +261,9 @@
     <section id="postGrid" class="masonry"></section>
 
     <div id="empty" class="empty-state" hidden>
-        暂时没有获取到
+        暂时没有获取到帖子
     </div>
+
 </main>
 
 <script src="/js/feed.js"></script>
