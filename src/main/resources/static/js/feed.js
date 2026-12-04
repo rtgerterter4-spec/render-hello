@@ -599,10 +599,6 @@ grid.addEventListener('click', e => {
 
 });
 
-// 刷新按钮：重新获取当前用户帖子
-document.getElementById('refresh')
-    .addEventListener('click', load);
-
 // 搜索按钮
 document.getElementById('searchUser')
     .addEventListener('click', searchUser);
@@ -614,23 +610,6 @@ document.getElementById('userSearch')
         if (e.key === 'Enter') {
             searchUser();
         }
-
-    });
-
-// 退出登录
-document.getElementById('logout')
-    .addEventListener('click', async () => {
-
-        // 清除当前页面缓存的密钥
-        cachedDecryptPassword = '';
-        encryptedPayload = null;
-        passwordInput.value = '';
-
-        await fetch('/api/logout', {
-            method: 'POST'
-        });
-
-        location.href = '/';
 
     });
 
