@@ -1,1 +1,47 @@
 :root{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--muted:#9299a8;--line:#252b38;--text:#eef1f6;--accent:#8ab4f8}*{box-sizing:border-box}body{margin:0;font-family:Arial,"Microsoft YaHei",sans-serif;color:var(--text);background:var(--bg)}button,input{font:inherit}.home-body{background:#fff;color:#202124;color-scheme:light}.home{min-height:100vh;display:flex;align-items:center;flex-direction:column;padding:clamp(100px,22vh,190px) 20px 30px}.hello-logo{font-size:clamp(54px,9vw,88px);font-weight:600;letter-spacing:-5px;margin-bottom:34px}.hello-logo span:nth-child(6n+1){color:#4285f4}.hello-logo span:nth-child(6n+2){color:#ea4335}.hello-logo span:nth-child(6n+3){color:#fbbc05}.hello-logo span:nth-child(6n+4){color:#4285f4}.hello-logo span:nth-child(6n+5){color:#34a853}.hello-logo span:nth-child(6n){color:#ea4335}.hello-logo .space{display:inline-block;width:9px}.search-form{height:48px;width:min(584px,92vw);border:1px solid #dfe1e5;border-radius:28px;display:flex;align-items:center;padding:0 16px;box-shadow:0 1px 4px #00000012}.search-form:hover,.search-form:focus-within{box-shadow:0 1px 6px #20212435;border-color:transparent}.search-icon{font-size:27px;color:#9aa0a6;margin-right:12px}.search-form input{border:0;outline:0;flex:1;color:#202124;background:transparent;font-size:16px;min-width:0}.search-form button{border:0;background:transparent;color:#4285f4;font-size:23px;cursor:pointer}.login-error{height:24px;margin-top:9px;color:#d93025;font-size:13px}.home-buttons{display:flex;gap:12px;margin-top:10px}.home-buttons button{background:#f8f9fa;border:1px solid #f8f9fa;border-radius:4px;padding:10px 17px;color:#3c4043;font-size:14px;cursor:pointer}.home-buttons button:hover{border-color:#dadce0;box-shadow:0 1px 1px #00000010}.home-foot{position:absolute;bottom:25px;color:#70757a;font-size:12px}.feed-body{background:radial-gradient(ellipse at top,#151c2a 0,#0b0d12 55%);min-height:100vh}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 max(24px,calc((100vw - 1320px)/2));gap:22px;background:#0b0d12dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}.mini-logo{font-size:27px;font-weight:700;letter-spacing:-2px;text-decoration:none}.mini-logo span:nth-child(5n+1){color:#4285f4}.mini-logo span:nth-child(5n+2){color:#ea4335}.mini-logo span:nth-child(5n+3){color:#fbbc05}.mini-logo span:nth-child(5n+4){color:#4285f4}.mini-logo span:nth-child(5n){color:#34a853}.topbar-sub{font-size:10px;letter-spacing:3px;color:var(--muted);flex:1}.top-action{border:1px solid var(--line);background:#151a24;color:#cbd2df;border-radius:20px;padding:8px 15px;cursor:pointer}.top-action:hover{border-color:#65728a}.feed-wrap{max-width:1320px;margin:auto;padding:52px 28px}.feed-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:26px}.eyebrow{color:#7e9bc7;font-size:10px;letter-spacing:3px;margin:0 0 10px}.feed-heading h1{font-size:34px;margin:0 0 8px;letter-spacing:-1px}.subheading{color:var(--muted);font-size:13px;margin:0}.post-count{color:#aab4c5;font-size:12px;border:1px solid var(--line);padding:8px 12px;border-radius:20px}.status-line{font-size:12px;color:#8f9aab;margin-bottom:18px}.masonry{columns:3 290px;column-gap:18px}.post-card{display:inline-block;vertical-align:top;width:100%;break-inside:avoid;background:linear-gradient(145deg,#171d29,#11151d);border:1px solid #252d3b;border-radius:15px;padding:19px;margin:0 0 18px;box-shadow:0 10px 30px #00000016}.author-row{display:flex;align-items:center;gap:11px;margin-bottom:16px}.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#242c3b}.avatar-placeholder{display:grid;place-items:center;color:#9cb5dc}.author-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.author-meta strong{font-size:13px}.author-meta span{font-size:11px;color:var(--muted)}.open-post{color:#8392a9;text-decoration:none}.post-text{font-size:14px;line-height:1.75;color:#e0e5ee;overflow-wrap:anywhere}.post-bottom{border-top:1px solid #252b36;margin-top:17px;padding-top:12px;display:flex;justify-content:space-between;gap:10px;color:#7f8999;font-size:10px}.post-bottom a{color:#9ab9ed;text-decoration:none}.media-placeholder{margin-top:15px;padding:16px;border:1px dashed #39465b;border-radius:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101722}.media-icon{font-size:23px;color:#8299bc}.media-placeholder div:nth-child(2){display:flex;flex-direction:column;gap:4px;flex:1}.media-placeholder strong{font-size:12px}.media-placeholder small{font-size:10px;color:var(--muted)}.load-images{border:1px solid #405777;background:#1a2a40;color:#c5dcff;border-radius:18px;padding:7px 12px;font-size:11px;cursor:pointer}.load-images:hover{background:#243c5a}.loaded-images{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.loaded-images img{width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:9px;background:#1b2230}.empty-state{padding:50px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}.feed-footer{text-align:center;color:#626d7d;font-size:11px;margin-top:40px}@media(max-width:650px){.feed-wrap{padding:35px 15px}.feed-heading{align-items:start;gap:12px}.feed-heading h1{font-size:28px}.subheading{max-width:260px;line-height:1.6}.topbar{padding:0 15px;gap:12px}.top-action{padding:7px 10px;font-size:12px}.masonry{columns:1}.post-card{padding:16px}}
+/* X 用户搜索框 */
+.user-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 12px;
+}
+
+.user-search input {
+    width: 150px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid #383838;
+    border-radius: 18px;
+    outline: none;
+    background: #202020;
+    color: #fff;
+    font-size: 13px;
+    transition: width 0.2s;
+}
+
+.user-search input:focus {
+    width: 190px;
+    border-color: #777;
+}
+
+.user-search input::placeholder {
+    color: #888;
+}
+
+@media (max-width: 600px) {
+    .user-search {
+        margin-left: auto;
+        margin-right: 5px;
+    }
+
+    .user-search input {
+        width: 105px;
+    }
+
+    .user-search input:focus {
+        width: 125px;
+    }
+}

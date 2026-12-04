@@ -30,14 +30,11 @@ public class FxTwitterService {
 
     public FxTwitterService(RestTemplate restTemplate, ObjectMapper mapper) { this.restTemplate=restTemplate; this.mapper=mapper; }
 
-    public List<Post> fetchLatestPosts() {
+    public List<Post> fetchLatestPosts(String username) {
         List<Post> all = new ArrayList<Post>();
-        for (String raw : configuredUsers.split(",")) {
-            String handle = raw.trim().replaceFirst("^@", "");
-            if (handle.isEmpty()) continue;
-            try { all.addAll(fetchUser(handle)); }
-            catch (Exception ex) { log.warn("读取 X 用户 @{} 失败: {}", handle, ex.getMessage()); }
-        }
+        String handle = username.trim().replaceFirst("^@", "");
+        try { all.addAll(fetchUser(handle)); }
+        catch (Exception ex) { log.warn("读取 X 用户 @{} 失败: {}", handle, ex.getMessage()); }
         Collections.sort(all, new Comparator<Post>() { public int compare(Post a, Post b) { return b.getCreatedAt().compareTo(a.getCreatedAt()); }});
         if (all.size() > maxPosts) return new ArrayList<Post>(all.subList(0, maxPosts));
         return all;
