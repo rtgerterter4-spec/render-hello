@@ -139,4 +139,58 @@ public class EncryptionService {
 
         return derivedKey;
     }
+
+    public Map<String, Object> encryptBytes(
+            byte[] data,
+            String password,
+            String contentType
+    ) throws Exception {
+
+        if (password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("Encryption password is empty");
+        }
+
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Image data is empty");
+        }
+
+        byte[] salt = new byte[SALT_LENGTH];
+        byte[] iv = new byte[IV_LENGTH];
+
+        secureRandom.nextBytes(salt);
+        secureRandom.nextBytes(iv);
+
+        byte[] passwordBytes = password.getBytes(StandardCharsets.UTF_8);
+
+        byte[] aesKey = pbkdf2(
+                passwordBytes,
+                salt,
+                ITERATIONS,
+                KEY_LENGTH
+        );
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+
+        SecretKeySpec keySpec = new SecretKeySpec(aesKey, "AES");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv);
+
+        cipher.init(Cipher.ENCRYPT_MODE, keySpec, gcmSpec);
+
+        // 直接加密图片二进制数据，不进行 JSON 序列化
+        byte[] encryptedBytes = cipher.doFinal(data);
+
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+
+        result.put("algorithm", "AES-256-GCM");
+        result.put("kdf", "PBKDF2-HMAC-SHA256");
+        result.put("iterations", ITERATIONS);
+        result.put("salt", Base64.getEncoder().encodeToString(salt));
+        result.put("iv", Base64.getEncoder().encodeToString(iv));
+        result.put("ciphertext", Base64.getEncoder().encodeToString(encryptedBytes));
+
+        // 告诉前端解密后应该按什么图片格式展示
+        result.put("contentType", contentType);
+
+        return result;
+    }
 }

@@ -48,6 +48,23 @@ function safeUrl(url) {
 }
 
 
+// 释放页面中已经创建的 Blob URL
+function revokeImageUrls() {
+    document.querySelectorAll('.loaded-images img[data-object-url]')
+        .forEach(img => {
+            URL.revokeObjectURL(img.dataset.objectUrl);
+            delete img.dataset.objectUrl;
+        });
+}
+
+
+// 清空帖子
+function clearPosts() {
+    revokeImageUrls();
+    grid.innerHTML = '';
+}
+
+
 // 获取帖子创建时间
 function getCreateAt(post) {
     return post.createAt || post.createdAt || '';
@@ -260,6 +277,9 @@ function renderPosts(posts) {
         throw new Error('数据格式不正确');
     }
 
+    // 清理上一批图片的 Blob URL
+    clearPosts();
+
     const sortedPosts = sortPosts(posts);
 
     grid.innerHTML = sortedPosts.map(card).join('');
@@ -359,6 +379,137 @@ async function decryptPayload(payload, password) {
 }
 
 
+// 解密后台返回的图片数据
+async function decryptImagePayload(payload, password) {
+
+    if (
+        !payload ||
+        !payload.salt ||
+        !payload.iv ||
+        !payload.ciphertext ||
+        !payload.iterations
+    ) {
+        throw new Error('图片加密数据格式不正确');
+    }
+
+    const salt = base64ToBytes(payload.salt);
+    const iv = base64ToBytes(payload.iv);
+    const ciphertext = base64ToBytes(payload.ciphertext);
+
+    const iterations = Number(payload.iterations);
+
+    if (!iterations || iterations < 1) {
+        throw new Error('图片解密参数不正确');
+    }
+
+    const aesKey = await deriveAesKey(
+        password,
+        salt,
+        iterations
+    );
+
+    // 解密得到原始图片二进制数据
+    const decryptedBytes = await crypto.subtle.decrypt(
+        {
+            name: 'AES-GCM',
+            iv: iv,
+            tagLength: 128
+        },
+        aesKey,
+        ciphertext
+    );
+
+    const contentType = payload.contentType || 'image/jpeg';
+
+    if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(contentType)) {
+        throw new Error('不支持的图片格式');
+    }
+
+    return new Blob(
+        [decryptedBytes],
+        { type: contentType }
+    );
+}
+
+
+// 请求并解密单张图片
+async function loadEncryptedImage(img, imageUrl) {
+
+    if (!cachedDecryptPassword) {
+        showImageError(img, '请先输入解密密钥');
+        return;
+    }
+
+    const password = cachedDecryptPassword;
+
+    img.alt = '图片解密加载中...';
+
+    try {
+
+        // 1. 请求 Java 图片代理接口
+        const response = await fetch(
+            '/api/image?url=' + encodeURIComponent(imageUrl),
+            {
+                method: 'GET',
+                cache: 'no-store'
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error('图片请求失败：HTTP ' + response.status);
+        }
+
+        // 2. 获取加密 JSON
+        const payload = await response.json();
+
+        // 3. 使用缓存的密码解密图片
+        const blob = await decryptImagePayload(
+            payload,
+            password
+        );
+
+        // 如果图片元素已经被移除，不再创建 Blob URL
+        if (!img.isConnected) {
+            return;
+        }
+
+        // 4. 创建浏览器本地图片地址
+        const objectUrl = URL.createObjectURL(blob);
+
+        // 释放之前的 Blob URL
+        if (img.dataset.objectUrl) {
+            URL.revokeObjectURL(img.dataset.objectUrl);
+        }
+
+        img.dataset.objectUrl = objectUrl;
+
+        // 5. 展示解密后的图片
+        img.src = objectUrl;
+        img.alt = '图片';
+
+    } catch (error) {
+
+        console.error('图片解密失败：', error);
+
+        if (img.isConnected) {
+            showImageError(img, '图片加载或解密失败');
+        }
+    }
+}
+
+
+// 图片加载失败提示
+function showImageError(img, message) {
+
+    const errorText = document.createElement('div');
+
+    errorText.className = 'image-error';
+    errorText.textContent = message;
+
+    img.replaceWith(errorText);
+}
+
+
 // 点击 DE 后执行和渲染
 async function decryptAndRender() {
 
@@ -389,10 +540,10 @@ async function decryptAndRender() {
             password
         );
 
-        renderPosts(posts);
-
         // 只有 DE 成功后才缓存密码
         cachedDecryptPassword = password;
+
+        renderPosts(posts);
 
         unlockMessage.textContent = 'DE成功';
         unlockMessage.className = 'unlock-message success';
@@ -405,7 +556,7 @@ async function decryptAndRender() {
         unlockMessage.className = 'unlock-message error';
 
         // 解密失败不显示帖子
-        grid.innerHTML = '';
+        clearPosts();
         count.textContent = '等待DE';
         empty.hidden = true;
 
@@ -458,7 +609,7 @@ async function fetchPosts(username) {
 async function load() {
 
     if (!currentUsername) {
-        grid.innerHTML = '';
+        clearPosts();
         empty.hidden = true;
 
         statusLine.textContent = '请输入开始查询';
@@ -471,7 +622,7 @@ async function load() {
 
     const thisRequestId = ++requestId;
 
-    grid.innerHTML = '';
+    clearPosts();
     empty.hidden = true;
 
     encryptedPayload = null;
@@ -603,6 +754,12 @@ grid.addEventListener('click', e => {
         return;
     }
 
+    // 必须先成功解密帖子，才能加载图片
+    if (!cachedDecryptPassword) {
+        button.textContent = '请先输入解密密钥';
+        return;
+    }
+
     // 防止用户重复点击
     button.disabled = true;
     button.textContent = '正在加载…';
@@ -624,27 +781,12 @@ grid.addEventListener('click', e => {
 
         const img = document.createElement('img');
 
-        // 关键修改：
-        // 不再直接访问 X 图片 CDN
-        // 改为请求自己的 Java 图片代理接口
-        img.src = '/api/image?url=' +
-            encodeURIComponent(safeImageUrl);
-
-        img.alt = '图片';
+        img.alt = '图片解密加载中...';
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
 
-        // 图片加载失败时显示提示
-        img.addEventListener('error', () => {
-
-            const errorText = document.createElement('div');
-
-            errorText.className = 'image-error';
-            errorText.textContent = '图片加载失败';
-
-            img.replaceWith(errorText);
-
-        });
+        // 关键：请求加密图片并在浏览器端解密
+        loadEncryptedImage(img, safeImageUrl);
 
         wrap.appendChild(img);
     });
