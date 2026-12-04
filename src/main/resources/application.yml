@@ -13,6 +13,8 @@ spring:
 app:
   # 正式部署时请在 Render Environment 中设置 APP_ACCESS_PASSWORD，不要把真实密码提交到 GitHub。
   access-password: ${APP_ACCESS_PASSWORD:change-this-password}
+  encryption:
+    password: ${POST_ENCRYPTION_PASSWORD:root123}
 
 fxtwitter:
   base-url: ${FXTWITTER_BASE_URL:https://api.fxtwitter.com}

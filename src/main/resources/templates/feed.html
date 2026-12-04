@@ -208,6 +208,77 @@
                 gap: 5px;
             }
         }
+
+        /* 解密区域 */
+.unlock-panel {
+    display: none;
+    max-width: 560px;
+    margin: 22px auto;
+    padding: 20px;
+    border: 1px solid #383838;
+    border-radius: 12px;
+    background: #202020;
+}
+
+.unlock-panel.visible {
+    display: block;
+}
+
+.unlock-panel h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: #fff;
+}
+
+.unlock-panel p {
+    margin: 0;
+    color: #999;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.unlock-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.unlock-row input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid #383838;
+    border-radius: 18px;
+    outline: none;
+    background: #151515;
+    color: #fff;
+}
+
+.unlock-row input:focus {
+    border-color: #888;
+}
+
+.unlock-message {
+    min-height: 20px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+.unlock-message.error {
+    color: #ff8585;
+}
+
+.unlock-message.success {
+    color: #80d9a4;
+}
+
+@media (max-width: 600px) {
+    .unlock-row {
+        flex-direction: column;
+    }
+}
     </style>
 </head>
 
@@ -225,12 +296,11 @@
 
     <div class="topbar-sub">X READER</div>
 
-    <!-- X 用户搜索框 -->
     <div class="user-search">
         <input
                 type="text"
                 id="userSearch"
-                placeholder="搜索 X 用户..."
+                placeholder="搜索"
                 autocomplete="off"
         />
         <button id="searchUser" class="top-action">搜索</button>
@@ -257,7 +327,22 @@
     <div id="status" class="status-line">
         正在获取…
     </div>
+    <!-- 查询成功后显示的解密区域 -->
+    <section id="unlockPanel" class="unlock-panel">
+        <div class="unlock-row">
+            <input
+                    id="decryptPassword"
+                    autocomplete="off"
+            />
 
+            <button id="decryptButton" class="top-action">
+                确定
+            </button>
+        </div>
+
+        <div id="unlockMessage" class="unlock-message"></div>
+
+    </section>
     <section id="postGrid" class="masonry"></section>
 
     <div id="empty" class="empty-state" hidden>

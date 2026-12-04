@@ -1,29 +1,73 @@
+
 package com.example.hellox.controller;
 
 import com.example.hellox.model.Post;
+import com.example.hellox.service.EncryptionService;
 import com.example.hellox.service.FxTwitterService;
 
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpSession;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
 @RestController
 public class PostController {
+
     private final FxTwitterService service;
-    public PostController(FxTwitterService service){this.service=service;}
+    private final EncryptionService encryptionService;
+
+    @Value("${app.encryption.password}")
+    private String encryptionPassword;
+
+    public PostController(
+            FxTwitterService service,
+            EncryptionService encryptionService) {
+
+        this.service = service;
+        this.encryptionService = encryptionService;
+    }
+
     @GetMapping("/api/posts")
-    public Object getPosts(
+    public ResponseEntity<?> getPosts(
             @RequestParam(required = false) String username,
             HttpSession session) {
+
+        // 当前沿用原来的行为：没有用户名就返回空列表
         if (username == null || username.trim().isEmpty()) {
-            System.out.println("username is null");
-            return new ArrayList<Post>();
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noStore())
+                    .body(Collections.singletonMap("empty", true));
         }
 
-        return service.fetchLatestPosts(username);
+        try {
+            String handle = username.trim().replaceFirst("^@", "");
+
+            // 调用原有 FxTwitterService 获取帖子
+            List<Post> posts = service.fetchLatestPosts(handle);
+
+            // 加密帖子列表
+            Map<String, Object> encrypted =
+                    encryptionService.encrypt(posts, encryptionPassword);
+
+            // 返回密文，不返回明文 List<Post>
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noStore())
+                    .body(encrypted);
+
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .cacheControl(CacheControl.noStore())
+                    .body(Collections.singletonMap(
+                            "error", "帖子获取或加密失败"
+                    ));
+        }
     }
 }

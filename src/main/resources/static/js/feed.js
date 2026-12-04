@@ -6,6 +6,13 @@ const count = document.getElementById('postCount');
 
 let currentUsername = '';
 
+const unlockPanel = document.getElementById('unlockPanel');
+const passwordInput = document.getElementById('decryptPassword');
+const decryptButton = document.getElementById('decryptButton');
+const unlockMessage = document.getElementById('unlockMessage');
+
+// 保存后台返回的密文，不保存明文帖子
+let encryptedPayload = null;
 
 // HTML 特殊字符转义
 function esc(s) {
@@ -242,18 +249,165 @@ function updateExpandButtons() {
 
 
 // 渲染帖子
+// 渲染解密后的帖子
 function renderPosts(posts) {
+
+    if (!Array.isArray(posts)) {
+        throw new Error('数据格式不正确');
+    }
 
     const sortedPosts = sortPosts(posts);
 
     grid.innerHTML = sortedPosts.map(card).join('');
 
-    // 等待 DOM 布局完成后检查文字是否需要展开按钮
+    count.textContent = sortedPosts.length + ' 条';
+
+    empty.hidden = sortedPosts.length !== 0;
+
+    if (sortedPosts.length === 0) {
+        statusLine.textContent = '没数据';
+    } else {
+        statusLine.textContent =
+            '已显示 ' + sortedPosts.length + ' 条';
+    }
+
     requestAnimationFrame(updateExpandButtons);
+}
+
+// Base64 转 Uint8Array
+function base64ToBytes(base64) {
+
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    return bytes;
+}
+
+// 使用 PBKDF2 派生 AES-256 密钥
+async function deriveAesKey(password, salt, iterations) {
+
+    const encoder = new TextEncoder();
+
+    const passwordKey = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+    );
+
+    return crypto.subtle.deriveKey(
+        {
+            name: 'PBKDF2',
+            salt: salt,
+            iterations: iterations,
+            hash: 'SHA-256'
+        },
+        passwordKey,
+        {
+            name: 'AES-GCM',
+            length: 256
+        },
+        false,
+        ['decrypt']
+    );
+}
+
+// 解密后台返回的帖子数据
+async function decryptPayload(payload, password) {
+
+    const salt = base64ToBytes(payload.salt);
+    const iv = base64ToBytes(payload.iv);
+    const ciphertext = base64ToBytes(payload.ciphertext);
+
+    const iterations = Number(payload.iterations);
+
+    if (!iterations || iterations < 1) {
+        throw new Error('参数不正确');
+    }
+
+    const aesKey = await deriveAesKey(
+        password,
+        salt,
+        iterations
+    );
+
+    const plaintext = await crypto.subtle.decrypt(
+        {
+            name: 'AES-GCM',
+            iv: iv,
+            tagLength: 128
+        },
+        aesKey,
+        ciphertext
+    );
+
+    const jsonText = new TextDecoder().decode(plaintext);
+
+    return JSON.parse(jsonText);
+}
+
+// 点击确定后才执行解密和渲染
+async function decryptAndRender() {
+
+    if (!encryptedPayload) {
+        unlockMessage.textContent = '请先查询帖子';
+        unlockMessage.className = 'unlock-message error';
+        return;
+    }
+
+    const password = passwordInput.value;
+
+    if (!password) {
+        unlockMessage.textContent = '请输入';
+        unlockMessage.className = 'unlock-message error';
+        return;
+    }
+
+    decryptButton.disabled = true;
+
+    unlockMessage.textContent = '正在…';
+    unlockMessage.className = 'unlock-message';
+
+    try {
+
+        const posts = await decryptPayload(
+            encryptedPayload,
+            password
+        );
+
+        renderPosts(posts);
+
+        unlockMessage.textContent = '成功';
+        unlockMessage.className = 'unlock-message success';
+
+    } catch (error) {
+
+        console.error('Decrypt failed:', error);
+
+        unlockMessage.textContent =
+            '失败';
+
+        unlockMessage.className = 'unlock-message error';
+
+        // 解密失败不显示任何帖子
+        grid.innerHTML = '';
+        count.textContent = '等待';
+        empty.hidden = true;
+
+    } finally {
+
+        decryptButton.disabled = false;
+    }
 }
 
 
 // 请求后台帖子数据
+// 请求后台获取加密帖子
 async function fetchPosts(username = '') {
 
     let url = '/api/posts';
@@ -262,7 +416,9 @@ async function fetchPosts(username = '') {
         url += '?username=' + encodeURIComponent(username);
     }
 
-    const response = await fetch(url);
+    const response = await fetch(url, {
+        cache: 'no-store'
+    });
 
     if (response.status === 401) {
         location.href = '/';
@@ -273,58 +429,78 @@ async function fetchPosts(username = '') {
         throw new Error('HTTP ' + response.status);
     }
 
-    const posts = await response.json();
+    const payload = await response.json();
 
-    if (!Array.isArray(posts)) {
-        throw new Error(posts.error || '获取帖子失败');
+    if (
+        !payload ||
+        !payload.salt ||
+        !payload.iv ||
+        !payload.ciphertext ||
+        !payload.iterations
+    ) {
+        throw new Error(payload.error || '后台加密数据格式不正确');
     }
 
-    return posts;
+    return payload;
 }
 
 
 // 加载帖子
+// 加载默认列表或当前搜索用户
 async function load() {
+// 没有搜索用户名时，不请求后台
+    if (!currentUsername) {
+        grid.innerHTML = '';
+        empty.hidden = true;
+        unlockPanel.classList.remove('visible');
+
+        statusLine.textContent = '请输入';
+        count.textContent = '等待查询';
+
+        return;
+    }
 
     grid.innerHTML = '';
     empty.hidden = true;
+
+    unlockPanel.classList.remove('visible');
+    passwordInput.value = '';
+    unlockMessage.textContent = '';
+
+    encryptedPayload = null;
 
     statusLine.textContent = '正在获取…';
     count.textContent = '加载中…';
 
     try {
 
-        const posts = await fetchPosts(currentUsername);
+        const payload = await fetchPosts(currentUsername);
 
-        if (posts === null) {
+        if (payload === null) {
             return;
         }
 
-        count.textContent = posts.length + ' 条';
+        encryptedPayload = payload;
 
-        if (posts.length === 0) {
+        unlockPanel.classList.add('visible');
 
-            empty.hidden = false;
+        statusLine.textContent = currentUsername
+            ? currentUsername + ' 成功'
+            : '成功';
 
-            statusLine.textContent = '没有可显示的内容';
+        count.textContent = '等待';
 
-            return;
-        }
+        passwordInput.focus();
 
-        renderPosts(posts);
+    } catch (error) {
 
-        statusLine.textContent =
-            '已更新 · ' + new Date().toLocaleString();
-
-    } catch (e) {
-
-        statusLine.textContent = '加载失败：' + e.message;
-
+        statusLine.textContent = '加载失败：' + error.message;
         count.textContent = '暂不可用';
     }
 }
 
 
+// 搜索指定 X 用户
 // 搜索指定 X 用户
 async function searchUser() {
 
@@ -332,65 +508,20 @@ async function searchUser() {
 
     const username = input.value.trim().replace(/^@/, '');
 
-    if (!username) {
-        alert('请输入 X 用户名');
-        return;
-    }
-
-    if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) {
-        alert('X 用户名格式不正确');
-        return;
-    }
-
-    const button = document.getElementById('searchUser');
-
     currentUsername = username;
 
-    grid.innerHTML = '';
-    empty.hidden = true;
-
-    button.disabled = true;
-
-    statusLine.textContent = '正在搜索 @' + username + ' ...';
-
-    count.textContent = '加载中…';
-
-    try {
-
-        const posts = await fetchPosts(username);
-
-        if (posts === null) {
-            return;
-        }
-
-        count.textContent = posts.length + ' 条';
-
-        if (posts.length === 0) {
-
-            empty.hidden = false;
-
-            statusLine.textContent = '@' + username + ' 暂无帖子';
-
-            return;
-        }
-
-        renderPosts(posts);
-
-        statusLine.textContent =
-            '@' + username + ' · 已获取 ' + posts.length + ' 条';
-
-    } catch (e) {
-
-        statusLine.textContent = '搜索失败：' + e.message;
-
-        count.textContent = '暂不可用';
-
-    } finally {
-
-        button.disabled = false;
-    }
+    await load();
 }
 
+// 点击确定解密
+decryptButton.addEventListener('click', decryptAndRender);
+
+// 在密码框按 Enter 也可以解密
+passwordInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        decryptAndRender();
+    }
+});
 
 // 点击展开 / 收起全文
 grid.addEventListener('click', e => {
