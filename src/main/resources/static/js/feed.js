@@ -484,9 +484,7 @@ async function load() {
 
         unlockPanel.classList.add('visible');
 
-        statusLine.textContent = currentUsername
-            ? currentUsername + ' 成功'
-            : '成功';
+        statusLine.textContent = currentUsername + ' 成功'+payload.total;
 
         count.textContent = '等待';
 

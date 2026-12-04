@@ -56,7 +56,7 @@ public class PostController {
             // 加密帖子列表
             Map<String, Object> encrypted =
                     encryptionService.encrypt(posts, encryptionPassword);
-
+            encrypted.put("total",posts.size());
             // 返回密文，不返回明文 List<Post>
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore())
