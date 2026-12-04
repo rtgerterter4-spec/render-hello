@@ -146,8 +146,8 @@ public class ImageProxyController {
                             contentType
                     );
 
-            // 7. 返回加密后的 JSON
-            HttpHeaders headers = new HttpHeaders();
+            //  7. 返回加密后的 JSON
+             HttpHeaders headers = new HttpHeaders();
 
             headers.setCacheControl("no-store");
             headers.set("X-Content-Type-Options", "nosniff");
