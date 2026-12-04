@@ -115,7 +115,6 @@
             line-height: 1.7;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
-
             display: -webkit-box;
             -webkit-box-orient: vertical;
             -webkit-line-clamp: 5;
@@ -178,6 +177,11 @@
             cursor: pointer;
         }
 
+        .load-images:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         /* 已加载图片 */
         .loaded-images {
             display: flex;
@@ -194,6 +198,12 @@
             max-height: 130px;
             object-fit: contain;
             border-radius: 7px;
+        }
+
+        .image-error {
+            color: #ff8585;
+            font-size: 12px;
+            padding: 6px 0;
         }
 
         /* 卡片底部时间 */
@@ -264,6 +274,7 @@
         <span>l</span>
         <span>o</span>
     </a>
+
     <div class="user-search">
         <input
                 type="text"
@@ -277,12 +288,14 @@
     <div class="decrypt-search">
         <input
                 id="decryptPassword"
+                placeholder="解密密钥"
                 autocomplete="new-password"
         />
         <button id="decryptButton" class="top-action">
             DE
         </button>
     </div>
+
 </header>
 
 <!-- 解密结果提示 -->
@@ -291,9 +304,7 @@
 <main class="feed-wrap">
 
     <div class="feed-heading">
-
         <div id="postCount" class="post-count">加载中…</div>
-
     </div>
 
     <div id="status" class="status-line">

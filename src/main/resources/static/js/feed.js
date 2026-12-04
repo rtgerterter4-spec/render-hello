@@ -19,6 +19,7 @@ let cachedDecryptPassword = '';
 // 防止快速连续搜索导致旧请求覆盖新请求
 let requestId = 0;
 
+
 // HTML 特殊字符转义
 function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -29,6 +30,7 @@ function esc(s) {
         "'": '&#39;'
     }[c]));
 }
+
 
 // 安全检查 URL
 function safeUrl(url) {
@@ -45,10 +47,12 @@ function safeUrl(url) {
     }
 }
 
+
 // 获取帖子创建时间
 function getCreateAt(post) {
     return post.createAt || post.createdAt || '';
 }
+
 
 // 解析时间，用于排序
 function parseCreateAt(value) {
@@ -96,6 +100,7 @@ function parseCreateAt(value) {
     return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
+
 // 格式化时间：yyyyMMdd HH:mm:ss
 function formatCreateAt(value) {
     if (!value) {
@@ -132,6 +137,7 @@ function formatCreateAt(value) {
     );
 }
 
+
 // 按创建时间倒序排序
 function sortPosts(posts) {
     return [...posts].sort((a, b) => {
@@ -139,6 +145,7 @@ function sortPosts(posts) {
                parseCreateAt(getCreateAt(a));
     });
 }
+
 
 // 生成帖子卡片
 function card(p) {
@@ -225,6 +232,7 @@ function card(p) {
     `;
 }
 
+
 // 检查文字是否超出显示范围
 function updateExpandButtons() {
 
@@ -243,6 +251,7 @@ function updateExpandButtons() {
 
     });
 }
+
 
 // 渲染解密后的帖子
 function renderPosts(posts) {
@@ -269,6 +278,7 @@ function renderPosts(posts) {
     requestAnimationFrame(updateExpandButtons);
 }
 
+
 // Base64 转 Uint8Array
 function base64ToBytes(base64) {
 
@@ -281,6 +291,7 @@ function base64ToBytes(base64) {
 
     return bytes;
 }
+
 
 // 使用 PBKDF2 派生 AES-256 密钥
 async function deriveAesKey(password, salt, iterations) {
@@ -311,6 +322,7 @@ async function deriveAesKey(password, salt, iterations) {
         ['decrypt']
     );
 }
+
 
 // 解密后台返回的帖子数据
 async function decryptPayload(payload, password) {
@@ -346,7 +358,8 @@ async function decryptPayload(payload, password) {
     return JSON.parse(jsonText);
 }
 
-// 点击DE后执行和渲染
+
+// 点击 DE 后执行和渲染
 async function decryptAndRender() {
 
     if (!encryptedPayload) {
@@ -378,7 +391,7 @@ async function decryptAndRender() {
 
         renderPosts(posts);
 
-        // 只有DE成功后才缓存密码
+        // 只有 DE 成功后才缓存密码
         cachedDecryptPassword = password;
 
         unlockMessage.textContent = 'DE成功';
@@ -388,9 +401,7 @@ async function decryptAndRender() {
 
         console.error('DE failed:', error);
 
-        unlockMessage.textContent =
-            'DE失败';
-
+        unlockMessage.textContent = 'DE失败';
         unlockMessage.className = 'unlock-message error';
 
         // 解密失败不显示帖子
@@ -406,6 +417,7 @@ async function decryptAndRender() {
         decryptButton.disabled = false;
     }
 }
+
 
 // 请求后台
 async function fetchPosts(username) {
@@ -435,11 +447,12 @@ async function fetchPosts(username) {
         !payload.ciphertext ||
         !payload.iterations
     ) {
-        throw new Error(payload.error);
+        throw new Error(payload.error || '返回数据格式不正确');
     }
 
     return payload;
 }
+
 
 // 加载当前搜索用户
 async function load() {
@@ -482,11 +495,12 @@ async function load() {
 
         encryptedPayload = payload;
 
-        statusLine.textContent = currentUsername + ' 查询成功'+payload.total;
+        statusLine.textContent =
+            currentUsername + ' 查询成功';
 
         count.textContent = '等待DE';
 
-        // 如果已经成功输入过DE，自动DE
+        // 如果已经成功输入过 DE，自动 DE
         if (cachedDecryptPassword) {
 
             passwordInput.value = cachedDecryptPassword;
@@ -514,16 +528,29 @@ async function load() {
     }
 }
 
+
 // 搜索
 async function searchUser() {
+
     const input = document.getElementById('userSearch');
+
     const username = input.value.trim().replace(/^@/, '');
+
+    if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) {
+        unlockMessage.textContent = '请输入正确的 X 用户名';
+        unlockMessage.className = 'unlock-message error';
+        return;
+    }
+
     currentUsername = username;
+
     await load();
 }
 
+
 // 点击解密按钮
 decryptButton.addEventListener('click', decryptAndRender);
+
 
 // 在密码框按 Enter 也可以解密
 passwordInput.addEventListener('keydown', event => {
@@ -531,6 +558,7 @@ passwordInput.addEventListener('keydown', event => {
         decryptAndRender();
     }
 });
+
 
 // 点击展开 / 收起全文
 grid.addEventListener('click', e => {
@@ -550,6 +578,7 @@ grid.addEventListener('click', e => {
         : '展开全文 ↓';
 
 });
+
 
 // 点击加载图片
 grid.addEventListener('click', e => {
@@ -574,9 +603,14 @@ grid.addEventListener('click', e => {
         return;
     }
 
-    const wrap = document.createElement('div');
+    // 防止用户重复点击
+    button.disabled = true;
+    button.textContent = '正在加载…';
 
+    const wrap = document.createElement('div');
     wrap.className = 'loaded-images';
+
+    let validImageCount = 0;
 
     urls.forEach(url => {
 
@@ -586,22 +620,50 @@ grid.addEventListener('click', e => {
             return;
         }
 
+        validImageCount++;
+
         const img = document.createElement('img');
 
-        img.src = safeImageUrl;
+        // 关键修改：
+        // 不再直接访问 X 图片 CDN
+        // 改为请求自己的 Java 图片代理接口
+        img.src = '/api/image?url=' +
+            encodeURIComponent(safeImageUrl);
+
         img.alt = '图片';
         img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+
+        // 图片加载失败时显示提示
+        img.addEventListener('error', () => {
+
+            const errorText = document.createElement('div');
+
+            errorText.className = 'image-error';
+            errorText.textContent = '图片加载失败';
+
+            img.replaceWith(errorText);
+
+        });
 
         wrap.appendChild(img);
     });
+
+    if (validImageCount === 0) {
+        button.disabled = false;
+        button.textContent = '没有有效图片地址';
+        return;
+    }
 
     holder.replaceWith(wrap);
 
 });
 
+
 // 搜索按钮
 document.getElementById('searchUser')
     .addEventListener('click', searchUser);
+
 
 // 搜索框按 Enter
 document.getElementById('userSearch')
@@ -612,6 +674,7 @@ document.getElementById('userSearch')
         }
 
     });
+
 
 // 页面初始化
 load();
