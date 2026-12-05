@@ -34,9 +34,9 @@ public class ImageProxyController {
     private static final int MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
     // 图片压缩参数
-    private static final int MAX_IMAGE_DIMENSION = 600;
-    private static final float JPEG_QUALITY = 0.35f;
-    private static final float PNG_COMPRESSION = 0.35f;
+    private static final int MAX_IMAGE_DIMENSION = 400;
+    private static final float JPEG_QUALITY = 0.2f;
+    private static final float PNG_COMPRESSION = 0.2f;
 
     private final EncryptionService encryptionService;
     private final String encryptionPassword;
