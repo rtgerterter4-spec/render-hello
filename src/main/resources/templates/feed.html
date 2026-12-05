@@ -215,8 +215,6 @@
             height: auto;
             object-fit: contain;
             border-radius: 7px;
-
-            /* 鼠标悬停提示可以双击 */
             cursor: zoom-in;
         }
 
@@ -287,7 +285,6 @@
         /* 热门评论区域 */
         /* ========================= */
 
-        /* 收起帖子时隐藏评论 */
         .comments-section {
             display: none;
             margin-top: 14px;
@@ -295,7 +292,6 @@
             border-top: 1px solid rgba(255,255,255,0.08);
         }
 
-        /* 展开帖子时显示评论 */
         .post-card.expanded .comments-section {
             display: block;
         }
@@ -310,7 +306,6 @@
             color: #ddd;
         }
 
-        /* 评论列表不限制高度，不出现内部滚动条 */
         .comments-list {
             display: flex;
             flex-direction: column;
@@ -377,7 +372,6 @@
             display: flex;
         }
 
-        /* 放大的图片 */
         .image-viewer img {
             display: block;
             max-width: 100%;
@@ -415,6 +409,58 @@
         .image-viewer-close:hover {
             background: rgba(255, 255, 255, 0.25);
             transform: scale(1.08);
+        }
+
+        /* 大图预览左右切换按钮 */
+        .image-viewer-nav {
+            position: absolute;
+            top: 50%;
+            z-index: 3;
+            transform: translateY(-50%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 36px;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .image-viewer-nav.visible {
+            display: flex;
+        }
+
+        .image-viewer-nav:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .image-viewer-nav.prev {
+            left: 25px;
+        }
+
+        .image-viewer-nav.next {
+            right: 25px;
+        }
+
+        /* 大图预览图片计数 */
+        .image-viewer-counter {
+            display: none;
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 12px;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            font-size: 13px;
         }
 
         /* 平板：两列 */
@@ -476,6 +522,20 @@
             .image-viewer img {
                 max-width: 100%;
                 max-height: 90%;
+            }
+
+            .image-viewer-nav {
+                width: 38px;
+                height: 38px;
+                font-size: 28px;
+            }
+
+            .image-viewer-nav.prev {
+                left: 8px;
+            }
+
+            .image-viewer-nav.next {
+                right: 8px;
             }
         }
     </style>
@@ -549,8 +609,27 @@
         ×
     </button>
 
+    <!-- 上一张 -->
+    <button
+            id="imageViewerPrev"
+            class="image-viewer-nav prev"
+            type="button"
+            aria-label="上一张图片"
+    >‹</button>
+
     <!-- 放大的图片 -->
     <img id="imageViewerImg" src="" alt="图片预览" />
+
+    <!-- 下一张 -->
+    <button
+            id="imageViewerNext"
+            class="image-viewer-nav next"
+            type="button"
+            aria-label="下一张图片"
+    >›</button>
+
+    <!-- 图片数量 -->
+    <div id="imageViewerCounter" class="image-viewer-counter"></div>
 
 </div>
 

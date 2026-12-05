@@ -13,6 +13,13 @@ const unlockMessage = document.getElementById('unlockMessage');
 const imageViewer = document.getElementById('imageViewer');
 const imageViewerImg = document.getElementById('imageViewerImg');
 const imageViewerClose = document.getElementById('imageViewerClose');
+const imageViewerPrev = document.getElementById('imageViewerPrev');
+const imageViewerNext = document.getElementById('imageViewerNext');
+const imageViewerCounter = document.getElementById('imageViewerCounter');
+
+// 当前大图预览的图片列表和索引
+let viewerImages = [];
+let viewerImageIndex = 0;
 
 // 保存后台返回的密文，不保存明文帖子
 let encryptedPayload = null;
@@ -28,6 +35,35 @@ let requestId = 0;
 // 图片放大预览功能
 // =========================
 
+// 更新大图预览
+function updateImageViewer(index) {
+
+    if (viewerImages.length === 0) {
+        return;
+    }
+
+    // 循环切换
+    viewerImageIndex = (
+        (index % viewerImages.length) + viewerImages.length
+    ) % viewerImages.length;
+
+    const img = viewerImages[viewerImageIndex];
+
+    imageViewerImg.src = img.src;
+
+    // 多张图片才显示左右箭头和计数器
+    const hasMultipleImages = viewerImages.length > 1;
+
+    imageViewerPrev.classList.toggle('visible', hasMultipleImages);
+    imageViewerNext.classList.toggle('visible', hasMultipleImages);
+
+    imageViewerCounter.style.display = hasMultipleImages ? 'block' : 'none';
+
+    imageViewerCounter.textContent =
+        (viewerImageIndex + 1) + ' / ' + viewerImages.length;
+}
+
+
 // 打开图片预览
 function openImageViewer(img) {
 
@@ -35,12 +71,36 @@ function openImageViewer(img) {
         return;
     }
 
-    imageViewerImg.src = img.src;
+    const wrap = img.closest('.loaded-images');
+
+    if (!wrap) {
+        return;
+    }
+
+    // 获取当前帖子中已经成功加载的图片
+    viewerImages = Array.from(
+        wrap.querySelectorAll('.image-stage img')
+    ).filter(image =>
+        image.dataset.objectUrl &&
+        image.complete &&
+        image.naturalWidth > 0
+    );
+
+    // 找到当前双击的图片
+    viewerImageIndex = viewerImages.indexOf(img);
+
+    if (viewerImageIndex < 0) {
+        return;
+    }
+
+    updateImageViewer(viewerImageIndex);
+
     imageViewer.classList.add('active');
 
     // 防止预览时页面滚动
     document.body.style.overflow = 'hidden';
 }
+
 
 // 关闭图片预览
 function closeImageViewer() {
@@ -50,12 +110,41 @@ function closeImageViewer() {
     // 清除预览图片引用
     imageViewerImg.removeAttribute('src');
 
+    // 清空当前预览列表
+    viewerImages = [];
+    viewerImageIndex = 0;
+
+    // 隐藏箭头和计数器
+    imageViewerPrev.classList.remove('visible');
+    imageViewerNext.classList.remove('visible');
+    imageViewerCounter.style.display = 'none';
+
     // 恢复页面滚动
     document.body.style.overflow = '';
 }
 
+
 // 点击右上角 × 关闭
 imageViewerClose.addEventListener('click', closeImageViewer);
+
+
+// 大图预览：上一张
+imageViewerPrev.addEventListener('click', event => {
+
+    event.stopPropagation();
+
+    updateImageViewer(viewerImageIndex - 1);
+});
+
+
+// 大图预览：下一张
+imageViewerNext.addEventListener('click', event => {
+
+    event.stopPropagation();
+
+    updateImageViewer(viewerImageIndex + 1);
+});
+
 
 // 点击黑色背景关闭
 imageViewer.addEventListener('click', event => {
@@ -66,19 +155,34 @@ imageViewer.addEventListener('click', event => {
 
 });
 
+
 // 点击放大的图片本身不关闭
 imageViewerImg.addEventListener('click', event => {
     event.stopPropagation();
 });
 
-// 按 Esc 关闭
+
+// 键盘控制大图预览
 document.addEventListener('keydown', event => {
 
-    if (
-        event.key === 'Escape' &&
-        imageViewer.classList.contains('active')
-    ) {
+    if (!imageViewer.classList.contains('active')) {
+        return;
+    }
+
+    if (event.key === 'Escape') {
         closeImageViewer();
+    }
+
+    // 左箭头：上一张
+    if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        updateImageViewer(viewerImageIndex - 1);
+    }
+
+    // 右箭头：下一张
+    if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        updateImageViewer(viewerImageIndex + 1);
     }
 
 });
