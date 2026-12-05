@@ -538,6 +538,150 @@
                 right: 8px;
             }
         }
+
+/* ========================= */
+/* 手机端布局修正 */
+/* ========================= */
+
+@media (max-width: 600px) {
+
+    /* 禁止网页出现横向滚动 */
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    /* 帖子区域取消左右多余留白 */
+    .feed-wrap {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 20px 0;
+        box-sizing: border-box;
+        overflow-x: clip;
+    }
+
+    /* 手机端强制单列 */
+    .feed-wrap .masonry {
+        display: grid;
+        width: 100%;
+        max-width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    /* 帖子宽度刚好占满可用宽度 */
+    .feed-wrap .post-card {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0;
+        box-sizing: border-box;
+        border-radius: 0;
+    }
+
+    /* 防止帖子内部内容撑大页面 */
+    .post-main,
+    .post-text-wrap,
+    .author-row,
+    .author-meta,
+    .comments-section,
+    .comments-list {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* 图片区域不能超出帖子宽度 */
+    .loaded-images,
+    .image-stage,
+    .media-placeholder {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* 顶部改成左侧 Logo，右侧上下两行 */
+    .topbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "logo search"
+            "logo decrypt";
+        align-items: center;
+        justify-items: end;
+        gap: 7px 12px;
+        width: 100%;
+        height: auto;
+        min-height: 68px;
+        padding: 10px 12px;
+        box-sizing: border-box;
+    }
+
+    .mini-logo {
+        grid-area: logo;
+        justify-self: start;
+        align-self: center;
+    }
+
+    .user-search {
+        grid-area: search;
+        display: flex;
+        justify-self: end;
+        align-items: center;
+        margin: 0;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .decrypt-search {
+        grid-area: decrypt;
+        display: flex;
+        justify-self: end;
+        align-items: center;
+        margin: 0;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    /* 两个输入框统一宽度 */
+    .user-search input,
+    .user-search input:focus,
+    .decrypt-search input {
+        width: 110px;
+        min-width: 0;
+        height: 34px;
+        box-sizing: border-box;
+    }
+
+    /* 按钮尺寸统一 */
+    .user-search .top-action,
+    .decrypt-search .top-action {
+        min-width: 48px;
+        height: 34px;
+        padding: 0 10px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    /* 解密提示放在顶部区域下方 */
+    .unlock-message {
+        position: static;
+        width: 100%;
+        padding: 5px 12px;
+        box-sizing: border-box;
+    }
+
+}
+
     </style>
 </head>
 
