@@ -208,6 +208,126 @@
             font-size: 12px;
             padding: 6px 0;
         }
+/* ========================= */
+/* 热门评论区域 */
+/* ========================= */
+
+.comments-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.comments-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ddd;
+}
+
+.comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    /* 默认只显示前两条评论 */
+    max-height: 100px;
+    overflow: hidden;
+
+    transition: max-height 0.3s ease;
+}
+
+/* 展开后的评论列表 */
+.comments-section.comments-expanded .comments-list {
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+/* 展开评论按钮 */
+.comments-expand-button {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #65aaff;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.comments-expand-button:hover {
+    color: #fff;
+}
+
+.comment-item {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+
+.comment-avatar {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #333;
+}
+
+.comment-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 12px;
+}
+
+.comment-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.comment-author {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.comment-author strong {
+    color: #ddd;
+}
+
+.comment-handle {
+    color: #777;
+}
+
+.comment-text {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #ccc;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.comment-bottom {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 5px;
+    color: #777;
+    font-size: 11px;
+}
+
+.comment-likes {
+    color: #e58a9a;
+}
 
         /* 卡片底部时间 */
         .post-card .post-bottom {

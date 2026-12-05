@@ -236,14 +236,90 @@ function sortPosts(posts) {
     });
 }
 
+// =========================
+// 渲染热门评论
+// =========================
 
+function renderComments(comments) {
+
+    if (!Array.isArray(comments) || comments.length === 0) {
+        return '';
+    }
+
+    const commentItems = comments.slice(0, 10).map(comment => {
+
+        const avatarUrl = safeUrl(comment.avatar || '');
+
+        const avatar = avatarUrl
+            ? `<img class="comment-avatar"
+                    src="${esc(avatarUrl)}"
+                    alt=""
+                    loading="lazy">`
+            : `<div class="comment-avatar comment-avatar-placeholder">✦</div>`;
+
+        return `
+            <div class="comment-item">
+
+                ${avatar}
+
+                <div class="comment-content">
+
+                    <div class="comment-author">
+                        <strong>${esc(comment.authorName || '未知用户')}</strong>
+                        <span class="comment-handle">
+                            @${esc(comment.handle || '')}
+                        </span>
+                    </div>
+
+                    <div class="comment-text">
+                        ${esc(comment.text || '').replace(/\n/g, '<br>')}
+                    </div>
+
+                    <div class="comment-bottom">
+
+                        <span class="comment-likes">
+                            ♥ ${Number(comment.likes) || 0}
+                        </span>
+
+                        <span>
+                            ${esc(formatCreateAt(comment.createdAt || ''))}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="comments-section">
+
+            <div class="comments-title">
+                <span>🔥 热门评论</span>
+                <span>${Math.min(comments.length, 10)} 条</span>
+            </div>
+
+            <div class="comments-list">
+                ${commentItems}
+            </div>
+
+            <button class="comments-expand-button" type="button">
+                展开评论 ↓
+            </button>
+
+        </div>
+    `;
+}
 // 生成帖子卡片
 function card(p) {
 
     const photos = Array.isArray(p.images)
         ? p.images
         : [];
-
+    // 新增：获取后台返回的热门评论
+    const commentBlock = renderComments(p.comments);
     const avatarUrl = safeUrl(p.avatar || '');
 
     const avatar = avatarUrl
@@ -273,8 +349,6 @@ function card(p) {
         `
         : '';
 
-    const postUrl = safeUrl(p.url || '');
-
     return `
         <article class="post-card">
 
@@ -286,15 +360,6 @@ function card(p) {
                     <strong>${esc(p.authorName)}</strong>
                     <span>@${esc(p.handle)}</span>
                 </div>
-
-                ${
-                    postUrl
-                    ? `<a class="open-post"
-                          href="${esc(postUrl)}"
-                          target="_blank"
-                          rel="noopener noreferrer">↗</a>`
-                    : ''
-                }
 
             </div>
 
@@ -311,7 +376,7 @@ function card(p) {
                 </div>
 
                 ${imageBlock}
-
+                ${commentBlock}
             </div>
 
             <div class="post-bottom">
@@ -804,6 +869,31 @@ grid.addEventListener('click', e => {
 
 });
 
+// =========================
+// 点击展开 / 收起热门评论
+// =========================
+
+grid.addEventListener('click', e => {
+
+    const button = e.target.closest('.comments-expand-button');
+
+    if (!button) {
+        return;
+    }
+
+    const commentsSection = button.closest('.comments-section');
+
+    if (!commentsSection) {
+        return;
+    }
+
+    const expanded = commentsSection.classList.toggle('comments-expanded');
+
+    button.textContent = expanded
+        ? '收起评论 ↑'
+        : '展开评论 ↓';
+
+});
 
 // =========================
 // 双击图片打开大图
