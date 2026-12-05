@@ -130,7 +130,7 @@
             line-clamp: unset;
         }
 
-        /* 展开 / 收起按钮 */
+        /* 每个帖子统一使用一个展开 / 收起按钮 */
         .expand-button {
             display: none;
             margin-top: 8px;
@@ -208,126 +208,84 @@
             font-size: 12px;
             padding: 6px 0;
         }
-/* ========================= */
-/* 热门评论区域 */
-/* ========================= */
 
-.comments-section {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-}
+        /* ========================= */
+        /* 热门评论区域 */
+        /* ========================= */
 
-.comments-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #ddd;
-}
+        /* 收起帖子时隐藏评论 */
+        .comments-section {
+            display: none;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
 
-.comments-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+        /* 展开帖子时显示评论 */
+        .post-card.expanded .comments-section {
+            display: block;
+        }
 
-    /* 默认只显示前两条评论 */
-    max-height: 100px;
-    overflow: hidden;
+        .comments-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ddd;
+        }
 
-    transition: max-height 0.3s ease;
-}
+        /* 评论列表不再限制高度，不出现内部滚动条 */
+        .comments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-/* 展开后的评论列表 */
-.comments-section.comments-expanded .comments-list {
-    max-height: 300px;
-    overflow-y: auto;
-    padding-right: 4px;
-}
+        .comment-item {
+            display: flex;
+            min-width: 0;
+        }
 
-/* 展开评论按钮 */
-.comments-expand-button {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: #65aaff;
-    font-size: 12px;
-    cursor: pointer;
-}
+        .comment-content {
+            flex: 1;
+            min-width: 0;
+        }
 
-.comments-expand-button:hover {
-    color: #fff;
-}
+        .comment-author {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            font-size: 12px;
+        }
 
-.comment-item {
-    display: flex;
-    gap: 8px;
-    min-width: 0;
-}
+        .comment-author strong {
+            color: #ddd;
+        }
 
-.comment-avatar {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #333;
-}
+        .comment-text {
+            margin-top: 4px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #ccc;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
 
-.comment-avatar-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #aaa;
-    font-size: 12px;
-}
+        .comment-bottom {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 5px;
+            color: #777;
+            font-size: 11px;
+        }
 
-.comment-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.comment-author {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    font-size: 12px;
-}
-
-.comment-author strong {
-    color: #ddd;
-}
-
-.comment-handle {
-    color: #777;
-}
-
-.comment-text {
-    margin-top: 4px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: #ccc;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.comment-bottom {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 5px;
-    color: #777;
-    font-size: 11px;
-}
-
-.comment-likes {
-    color: #e58a9a;
-}
+        .comment-likes {
+            color: #e58a9a;
+        }
 
         /* 卡片底部时间 */
         .post-card .post-bottom {
@@ -366,19 +324,13 @@
         /* 放大的图片 */
         .image-viewer img {
             display: block;
-
             max-width: 100%;
             max-height: 100%;
-
             width: auto;
             height: auto;
-
             object-fit: contain;
-
             border-radius: 8px;
-
             box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
-
             cursor: default;
             user-select: none;
         }
@@ -386,10 +338,8 @@
         /* 右上角关闭按钮 */
         .image-viewer-close {
             position: absolute;
-
             top: 20px;
             right: 25px;
-
             width: 42px;
             height: 42px;
 
@@ -408,7 +358,6 @@
             line-height: 1;
 
             cursor: pointer;
-
             transition: background 0.2s, transform 0.2s;
         }
 

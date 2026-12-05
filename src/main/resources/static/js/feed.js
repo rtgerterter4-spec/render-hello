@@ -236,43 +236,54 @@ function sortPosts(posts) {
     });
 }
 
+
 // =========================
 // 渲染热门评论
 // =========================
 
-function renderComments(comments) {
+function renderComments(comments, authorHandle) {
 
     if (!Array.isArray(comments) || comments.length === 0) {
         return '';
     }
 
+    // 清理原作者账号前面的 @ 符号
+    const normalizedHandle = String(authorHandle || '')
+        .replace(/^@/, '')
+        .trim();
+
+    // 转义正则表达式中的特殊字符
+    const escapedHandle = normalizedHandle.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&'
+    );
+
     const commentItems = comments.slice(0, 10).map(comment => {
 
-        const avatarUrl = safeUrl(comment.avatar || '');
+        let commentText = String(comment.text || '');
 
-        const avatar = avatarUrl
-            ? `<img class="comment-avatar"
-                    src="${esc(avatarUrl)}"
-                    alt=""
-                    loading="lazy">`
-            : `<div class="comment-avatar comment-avatar-placeholder">✦</div>`;
+        // 只移除评论开头引用的原作者账号
+        if (escapedHandle) {
+
+            const mentionPattern = new RegExp(
+                '^\\s*@' + escapedHandle + '(?:\\s*[:,：，]?\\s*)',
+                'i'
+            );
+
+            commentText = commentText.replace(mentionPattern, '');
+        }
 
         return `
             <div class="comment-item">
-
-                ${avatar}
 
                 <div class="comment-content">
 
                     <div class="comment-author">
                         <strong>${esc(comment.authorName || '未知用户')}</strong>
-                        <span class="comment-handle">
-                            @${esc(comment.handle || '')}
-                        </span>
                     </div>
 
                     <div class="comment-text">
-                        ${esc(comment.text || '').replace(/\n/g, '<br>')}
+                        ${esc(commentText).replace(/\n/g, '<br>')}
                     </div>
 
                     <div class="comment-bottom">
@@ -305,21 +316,21 @@ function renderComments(comments) {
                 ${commentItems}
             </div>
 
-            <button class="comments-expand-button" type="button">
-                展开评论 ↓
-            </button>
-
         </div>
     `;
 }
+
+
 // 生成帖子卡片
 function card(p) {
 
     const photos = Array.isArray(p.images)
         ? p.images
         : [];
-    // 新增：获取后台返回的热门评论
-    const commentBlock = renderComments(p.comments);
+
+    // 获取后台返回的热门评论，并传入原作者账号
+    const commentBlock = renderComments(p.comments, p.handle);
+
     const avatarUrl = safeUrl(p.avatar || '');
 
     const avatar = avatarUrl
@@ -369,14 +380,15 @@ function card(p) {
 
                     <div class="post-text">${esc(p.text).replace(/\n/g, '<br>')}</div>
 
-                    <button class="expand-button">
-                        展开全文 ↓
+                    <button class="expand-button" type="button">
+                        展开 ↓
                     </button>
 
                 </div>
 
                 ${imageBlock}
                 ${commentBlock}
+
             </div>
 
             <div class="post-bottom">
@@ -388,21 +400,33 @@ function card(p) {
 }
 
 
-// 检查文字是否超出显示范围
+// 检查帖子是否需要展开按钮
 function updateExpandButtons() {
 
     document.querySelectorAll('.post-card').forEach(card => {
 
         const text = card.querySelector('.post-text');
         const button = card.querySelector('.expand-button');
+        const comments = card.querySelector('.comments-section');
 
         if (!text || !button) {
             return;
         }
 
-        const isOverflow = text.scrollHeight > text.clientHeight + 2;
+        // 判断帖子文字是否超过默认显示行数
+        const textOverflow = text.scrollHeight > text.clientHeight + 2;
 
-        button.classList.toggle('visible', isOverflow);
+        // 判断是否存在评论
+        const hasComments = !!(
+            comments &&
+            comments.querySelector('.comment-item')
+        );
+
+        // 正文超出或者存在评论时，显示统一展开按钮
+        button.classList.toggle(
+            'visible',
+            textOverflow || hasComments
+        );
 
     });
 }
@@ -850,7 +874,10 @@ passwordInput.addEventListener('keydown', event => {
 });
 
 
-// 点击展开 / 收起全文
+// =========================
+// 点击统一展开 / 收起帖子
+// =========================
+
 grid.addEventListener('click', e => {
 
     const button = e.target.closest('.expand-button');
@@ -861,39 +888,18 @@ grid.addEventListener('click', e => {
 
     const postCard = button.closest('.post-card');
 
+    if (!postCard) {
+        return;
+    }
+
     const expanded = postCard.classList.toggle('expanded');
 
     button.textContent = expanded
-        ? '收起全文 ↑'
-        : '展开全文 ↓';
+        ? '收起 ↑'
+        : '展开 ↓';
 
 });
 
-// =========================
-// 点击展开 / 收起热门评论
-// =========================
-
-grid.addEventListener('click', e => {
-
-    const button = e.target.closest('.comments-expand-button');
-
-    if (!button) {
-        return;
-    }
-
-    const commentsSection = button.closest('.comments-section');
-
-    if (!commentsSection) {
-        return;
-    }
-
-    const expanded = commentsSection.classList.toggle('comments-expanded');
-
-    button.textContent = expanded
-        ? '收起评论 ↑'
-        : '展开评论 ↓';
-
-});
 
 // =========================
 // 双击图片打开大图
