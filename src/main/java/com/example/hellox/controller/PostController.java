@@ -49,7 +49,13 @@ public class PostController {
 
         try {
             String handle = username.trim().replaceFirst("^@", "");
-            handle = handle.equals("1")?"wangzhian8848":handle.equals("2")?"laozhouhengmei":handle.equals("3")?"tankman2002":handle.equals("4")?"whyyoutouzhele":handle;
+            handle = handle.equals("1")?"wangzhian8848"
+                    :handle.equals("2")?"laozhouhengmei"
+                    :handle.equals("3")?"tankman2002"
+                    :handle.equals("4")?"whyyoutouzhele"
+                    :handle.equals("5")?"Alex8282019"
+                    :handle.equals("6")?"jianmang054A"
+                    :handle;
             // 调用原有 FxTwitterService 获取帖子
             List<Post> posts = service.fetchLatestPosts(handle);
             // 加密帖子列表

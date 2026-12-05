@@ -10,6 +10,11 @@ const passwordInput = document.getElementById('decryptPassword');
 const decryptButton = document.getElementById('decryptButton');
 const unlockMessage = document.getElementById('unlockMessage');
 
+// 图片放大预览元素
+const imageViewer = document.getElementById('imageViewer');
+const imageViewerImg = document.getElementById('imageViewerImg');
+const imageViewerClose = document.getElementById('imageViewerClose');
+
 // 保存后台返回的密文，不保存明文帖子
 let encryptedPayload = null;
 
@@ -18,6 +23,66 @@ let cachedDecryptPassword = '';
 
 // 防止快速连续搜索导致旧请求覆盖新请求
 let requestId = 0;
+
+
+// =========================
+// 图片放大预览功能
+// =========================
+
+// 打开图片预览
+function openImageViewer(img) {
+
+    if (!img || !img.src) {
+        return;
+    }
+
+    imageViewerImg.src = img.src;
+    imageViewer.classList.add('active');
+
+    // 防止预览时页面滚动
+    document.body.style.overflow = 'hidden';
+}
+
+// 关闭图片预览
+function closeImageViewer() {
+
+    imageViewer.classList.remove('active');
+
+    // 清除预览图片引用
+    imageViewerImg.removeAttribute('src');
+
+    // 恢复页面滚动
+    document.body.style.overflow = '';
+}
+
+// 点击右上角 × 关闭
+imageViewerClose.addEventListener('click', closeImageViewer);
+
+// 点击黑色背景关闭
+imageViewer.addEventListener('click', event => {
+
+    if (event.target === imageViewer) {
+        closeImageViewer();
+    }
+
+});
+
+// 点击放大的图片本身不关闭
+imageViewerImg.addEventListener('click', event => {
+    event.stopPropagation();
+});
+
+// 按 Esc 关闭
+document.addEventListener('keydown', event => {
+
+    if (
+        event.key === 'Escape' &&
+        imageViewer.classList.contains('active')
+    ) {
+        closeImageViewer();
+    }
+
+});
 
 
 // HTML 特殊字符转义
@@ -50,9 +115,15 @@ function safeUrl(url) {
 
 // 释放页面中已经创建的 Blob URL
 function revokeImageUrls() {
+
+    // 先关闭可能正在显示的图片预览
+    closeImageViewer();
+
     document.querySelectorAll('.loaded-images img[data-object-url]')
         .forEach(img => {
+
             URL.revokeObjectURL(img.dataset.objectUrl);
+
             delete img.dataset.objectUrl;
         });
 }
@@ -73,6 +144,7 @@ function getCreateAt(post) {
 
 // 解析时间，用于排序
 function parseCreateAt(value) {
+
     if (!value) {
         return 0;
     }
@@ -120,6 +192,7 @@ function parseCreateAt(value) {
 
 // 格式化时间：yyyyMMdd HH:mm:ss
 function formatCreateAt(value) {
+
     if (!value) {
         return '';
     }
@@ -448,7 +521,7 @@ async function loadEncryptedImage(img, imageUrl) {
 
         // 1. 请求 Java 图片代理接口
         const response = await fetch(
-            '/api/image?url=' + imageUrl,
+            '/api/image?url=' + encodeURIComponent(imageUrl),
             {
                 method: 'GET',
                 cache: 'no-store'
@@ -705,6 +778,7 @@ decryptButton.addEventListener('click', decryptAndRender);
 
 // 在密码框按 Enter 也可以解密
 passwordInput.addEventListener('keydown', event => {
+
     if (event.key === 'Enter') {
         decryptAndRender();
     }
@@ -727,6 +801,32 @@ grid.addEventListener('click', e => {
     button.textContent = expanded
         ? '收起全文 ↑'
         : '展开全文 ↓';
+
+});
+
+
+// =========================
+// 双击图片打开大图
+// =========================
+
+grid.addEventListener('dblclick', event => {
+
+    const img = event.target.closest('.loaded-images img');
+
+    if (!img) {
+        return;
+    }
+
+    // 图片必须已经解密并成功加载
+    if (
+        !img.dataset.objectUrl ||
+        !img.complete ||
+        img.naturalWidth === 0
+    ) {
+        return;
+    }
+
+    openImageViewer(img);
 
 });
 
@@ -767,17 +867,7 @@ grid.addEventListener('click', e => {
     const wrap = document.createElement('div');
     wrap.className = 'loaded-images';
 
-    let validImageCount = 0;
-
     urls.forEach(url => {
-
-//        const safeImageUrl = safeUrl(url);
-//
-//        if (!safeImageUrl) {
-//            return;
-//        }
-//
-//        validImageCount++;
 
         const img = document.createElement('img');
 
@@ -785,17 +875,11 @@ grid.addEventListener('click', e => {
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
 
-        // 关键：请求加密图片并在浏览器端解密
+        // 请求加密图片并在浏览器端解密
         loadEncryptedImage(img, url);
 
         wrap.appendChild(img);
     });
-
-//    if (validImageCount === 0) {
-//        button.disabled = false;
-//        button.textContent = '没有有效图片地址';
-//        return;
-//    }
 
     holder.replaceWith(wrap);
 

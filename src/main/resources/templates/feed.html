@@ -66,7 +66,7 @@
             color: #80d9a4;
         }
 
-        /* 网格布局：从左到右，从上到下 */
+        /* 网格布局 */
         .feed-wrap .masonry {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -86,7 +86,7 @@
             border-radius: 12px;
         }
 
-        /* 展开后的卡片允许增加高度 */
+        /* 展开后的卡片 */
         .feed-wrap .post-card.expanded {
             height: auto;
             min-height: 420px;
@@ -198,6 +198,9 @@
             max-height: 130px;
             object-fit: contain;
             border-radius: 7px;
+
+            /* 鼠标悬停提示可以双击 */
+            cursor: zoom-in;
         }
 
         .image-error {
@@ -214,6 +217,84 @@
             border-top: 1px solid rgba(255,255,255,0.06);
             font-size: 12px;
             color: #888;
+        }
+
+        /* ========================= */
+        /* 图片双击放大预览 */
+        /* ========================= */
+
+        .image-viewer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+
+            align-items: center;
+            justify-content: center;
+
+            padding: 50px;
+            box-sizing: border-box;
+
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(8px);
+        }
+
+        .image-viewer.active {
+            display: flex;
+        }
+
+        /* 放大的图片 */
+        .image-viewer img {
+            display: block;
+
+            max-width: 100%;
+            max-height: 100%;
+
+            width: auto;
+            height: auto;
+
+            object-fit: contain;
+
+            border-radius: 8px;
+
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+
+            cursor: default;
+            user-select: none;
+        }
+
+        /* 右上角关闭按钮 */
+        .image-viewer-close {
+            position: absolute;
+
+            top: 20px;
+            right: 25px;
+
+            width: 42px;
+            height: 42px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: none;
+            border-radius: 50%;
+
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+
+            font-size: 30px;
+            font-weight: 300;
+            line-height: 1;
+
+            cursor: pointer;
+
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .image-viewer-close:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.08);
         }
 
         /* 平板：两列 */
@@ -258,6 +339,23 @@
                 width: 100%;
                 padding: 0 12px;
                 box-sizing: border-box;
+            }
+
+            /* 手机端放大图片 */
+            .image-viewer {
+                padding: 15px;
+            }
+
+            .image-viewer-close {
+                top: 12px;
+                right: 12px;
+                width: 38px;
+                height: 38px;
+            }
+
+            .image-viewer img {
+                max-width: 100%;
+                max-height: 90%;
             }
         }
     </style>
@@ -318,6 +416,27 @@
     </div>
 
 </main>
+
+<!-- ========================= -->
+<!-- 图片放大预览层 -->
+<!-- ========================= -->
+
+<div id="imageViewer" class="image-viewer">
+
+    <!-- 关闭按钮 -->
+    <button
+            id="imageViewerClose"
+            class="image-viewer-close"
+            type="button"
+            aria-label="关闭图片"
+    >
+        ×
+    </button>
+
+    <!-- 放大的图片 -->
+    <img id="imageViewerImg" src="" alt="图片预览" />
+
+</div>
 
 <script src="/js/feed.js"></script>
 
