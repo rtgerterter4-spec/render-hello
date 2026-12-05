@@ -2,7 +2,6 @@
 const grid = document.getElementById('postGrid');
 const statusLine = document.getElementById('status');
 const empty = document.getElementById('empty');
-const count = document.getElementById('postCount');
 
 let currentUsername = '';
 
@@ -275,31 +274,7 @@ function renderComments(comments, authorHandle) {
 
         return `
             <div class="comment-item">
-
-                <div class="comment-content">
-
-                    <div class="comment-author">
-                        <strong>${esc(comment.authorName || '未知用户')}</strong>
-                    </div>
-
-                    <div class="comment-text">
-                        ${esc(commentText).replace(/\n/g, '<br>')}
-                    </div>
-
-                    <div class="comment-bottom">
-
-                        <span class="comment-likes">
-                            ♥ ${Number(comment.likes) || 0}
-                        </span>
-
-                        <span>
-                            ${esc(formatCreateAt(comment.createdAt || ''))}
-                        </span>
-
-                    </div>
-
-                </div>
-
+                <span class="comment-author"><strong>${esc(comment.authorName || '未知用户')}：</strong></span><span class="comment-text">${esc(commentText)}</span>
             </div>
         `;
     }).join('');
@@ -445,8 +420,6 @@ function renderPosts(posts) {
     const sortedPosts = sortPosts(posts);
 
     grid.innerHTML = sortedPosts.map(card).join('');
-
-    count.textContent = sortedPosts.length + ' 条';
 
     empty.hidden = sortedPosts.length !== 0;
 
@@ -672,7 +645,44 @@ function showImageError(img, message) {
 }
 
 
+// =========================
+// 图片轮播切换
+// =========================
+
+// 更新当前显示的图片
+function updateImageCarousel(wrap, nextIndex) {
+
+    const images = Array.from(
+        wrap.querySelectorAll('.image-stage img')
+    );
+
+    if (images.length === 0) {
+        return;
+    }
+
+    // 循环切换图片
+    const index = (
+        (nextIndex % images.length) + images.length
+    ) % images.length;
+
+    images.forEach((img, i) => {
+        img.classList.toggle('active', i === index);
+    });
+
+    wrap.dataset.currentIndex = String(index);
+
+    const counter = wrap.querySelector('.image-counter');
+
+    if (counter) {
+        counter.textContent = (index + 1) + ' / ' + images.length;
+    }
+}
+
+
+// =========================
 // 点击 DE 后执行和渲染
+// =========================
+
 async function decryptAndRender() {
 
     if (!encryptedPayload) {
@@ -719,7 +729,6 @@ async function decryptAndRender() {
 
         // 解密失败不显示帖子
         clearPosts();
-        count.textContent = '等待DE';
         empty.hidden = true;
 
         // 不缓存错误密钥
@@ -775,7 +784,6 @@ async function load() {
         empty.hidden = true;
 
         statusLine.textContent = '请输入开始查询';
-        count.textContent = '等待查询';
 
         unlockMessage.textContent = '';
 
@@ -790,7 +798,6 @@ async function load() {
     encryptedPayload = null;
 
     statusLine.textContent = '正在获取…';
-    count.textContent = '加载中…';
 
     unlockMessage.textContent = '';
 
@@ -810,8 +817,6 @@ async function load() {
 
         statusLine.textContent =
             currentUsername + ' 查询成功';
-
-        count.textContent = '等待DE';
 
         // 如果已经成功输入过 DE，自动 DE
         if (cachedDecryptPassword) {
@@ -837,7 +842,6 @@ async function load() {
         }
 
         statusLine.textContent = '加载失败：' + error.message;
-        count.textContent = '暂不可用';
     }
 }
 
@@ -927,6 +931,35 @@ grid.addEventListener('dblclick', event => {
 });
 
 
+// =========================
+// 图片轮播箭头点击事件
+// =========================
+
+grid.addEventListener('click', event => {
+
+    const button = event.target.closest('.image-nav');
+
+    if (!button) {
+        return;
+    }
+
+    const wrap = button.closest('.loaded-images');
+
+    if (!wrap) {
+        return;
+    }
+
+    const currentIndex = Number(wrap.dataset.currentIndex || 0);
+
+    const nextIndex = button.classList.contains('prev')
+        ? currentIndex - 1
+        : currentIndex + 1;
+
+    updateImageCarousel(wrap, nextIndex);
+
+});
+
+
 // 点击加载图片
 grid.addEventListener('click', e => {
 
@@ -960,10 +993,34 @@ grid.addEventListener('click', e => {
     button.disabled = true;
     button.textContent = '正在加载…';
 
+    // 创建图片轮播容器
     const wrap = document.createElement('div');
     wrap.className = 'loaded-images';
+    wrap.dataset.currentIndex = '0';
 
-    urls.forEach(url => {
+    const stage = document.createElement('div');
+    stage.className = 'image-stage';
+
+    // 创建上一张按钮
+    const prevButton = document.createElement('button');
+    prevButton.type = 'button';
+    prevButton.className = 'image-nav prev';
+    prevButton.textContent = '‹';
+    prevButton.setAttribute('aria-label', '上一张');
+
+    // 创建下一张按钮
+    const nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.className = 'image-nav next';
+    nextButton.textContent = '›';
+    nextButton.setAttribute('aria-label', '下一张');
+
+    // 创建图片数量提示
+    const counter = document.createElement('div');
+    counter.className = 'image-counter';
+
+    // 逐张创建图片，保留原来的加密图片加载逻辑
+    urls.forEach((url, index) => {
 
         const img = document.createElement('img');
 
@@ -971,11 +1028,28 @@ grid.addEventListener('click', e => {
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
 
+        if (index === 0) {
+            img.classList.add('active');
+        }
+
         // 请求加密图片并在浏览器端解密
         loadEncryptedImage(img, url);
 
-        wrap.appendChild(img);
+        stage.appendChild(img);
     });
+
+    // 只有多张图片才显示左右箭头
+    if (urls.length > 1) {
+        prevButton.classList.add('visible');
+        nextButton.classList.add('visible');
+        counter.classList.add('visible');
+        counter.textContent = '1 / ' + urls.length;
+    }
+
+    wrap.appendChild(stage);
+    wrap.appendChild(prevButton);
+    wrap.appendChild(nextButton);
+    wrap.appendChild(counter);
 
     holder.replaceWith(wrap);
 

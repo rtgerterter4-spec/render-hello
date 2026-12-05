@@ -182,25 +182,99 @@
             cursor: not-allowed;
         }
 
-        /* 已加载图片 */
+        /* ========================= */
+        /* 图片轮播区域 */
+        /* ========================= */
+
         .loaded-images {
+            position: relative;
             display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: 145px;
-            overflow-y: auto;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 145px;
             margin-top: 12px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .image-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
         }
 
         .loaded-images img {
-            display: block;
-            width: 100%;
+            display: none;
+            max-width: 100%;
             max-height: 130px;
+            width: auto;
+            height: auto;
             object-fit: contain;
             border-radius: 7px;
 
             /* 鼠标悬停提示可以双击 */
             cursor: zoom-in;
+        }
+
+        .loaded-images img.active {
+            display: block;
+        }
+
+        .image-nav {
+            position: absolute;
+            top: 50%;
+            z-index: 2;
+            transform: translateY(-50%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .image-nav.visible {
+            display: flex;
+        }
+
+        .image-nav:hover {
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .image-nav.prev {
+            left: 5px;
+        }
+
+        .image-nav.next {
+            right: 5px;
+        }
+
+        .image-counter {
+            position: absolute;
+            right: 8px;
+            bottom: 5px;
+            z-index: 2;
+            display: none;
+            padding: 3px 7px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            font-size: 11px;
+        }
+
+        .image-counter.visible {
+            display: block;
         }
 
         .image-error {
@@ -236,55 +310,40 @@
             color: #ddd;
         }
 
-        /* 评论列表不再限制高度，不出现内部滚动条 */
+        /* 评论列表不限制高度，不出现内部滚动条 */
         .comments-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 8px;
         }
 
         .comment-item {
-            display: flex;
+            display: block;
             min-width: 0;
-        }
-
-        .comment-content {
-            flex: 1;
-            min-width: 0;
+            line-height: 1.6;
+            font-size: 12px;
+            overflow-wrap: anywhere;
         }
 
         .comment-author {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 5px;
+            display: inline;
             font-size: 12px;
         }
 
         .comment-author strong {
-            color: #ddd;
+            color: #fff;
+            font-weight: 700;
         }
 
         .comment-text {
-            margin-top: 4px;
+            display: inline;
+            margin: 0;
             font-size: 12px;
             line-height: 1.6;
             color: #ccc;
+            font-style: italic;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
-        }
-
-        .comment-bottom {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-top: 5px;
-            color: #777;
-            font-size: 11px;
-        }
-
-        .comment-likes {
-            color: #e58a9a;
         }
 
         /* 卡片底部时间 */
@@ -306,13 +365,10 @@
             position: fixed;
             inset: 0;
             z-index: 99999;
-
             align-items: center;
             justify-content: center;
-
             padding: 50px;
             box-sizing: border-box;
-
             background: rgba(0, 0, 0, 0.92);
             backdrop-filter: blur(8px);
         }
@@ -342,21 +398,16 @@
             right: 25px;
             width: 42px;
             height: 42px;
-
             display: flex;
             align-items: center;
             justify-content: center;
-
             border: none;
             border-radius: 50%;
-
             background: rgba(255, 255, 255, 0.12);
             color: #fff;
-
             font-size: 30px;
             font-weight: 300;
             line-height: 1;
-
             cursor: pointer;
             transition: background 0.2s, transform 0.2s;
         }
@@ -469,10 +520,6 @@
 <div id="unlockMessage" class="unlock-message"></div>
 
 <main class="feed-wrap">
-
-    <div class="feed-heading">
-        <div id="postCount" class="post-count">加载中…</div>
-    </div>
 
     <div id="status" class="status-line">
         请输入
