@@ -35,8 +35,8 @@ public class ImageProxyController {
 
     // 图片压缩参数
     private static final int MAX_IMAGE_DIMENSION = 400;
-    private static final float JPEG_QUALITY = 0.2f;
-    private static final float PNG_COMPRESSION = 0.2f;
+    private static final float JPEG_QUALITY = 0.4f;
+    private static final float PNG_COMPRESSION = 0.4f;
 
     private final EncryptionService encryptionService;
     private final String encryptionPassword;
@@ -81,11 +81,15 @@ public class ImageProxyController {
             if (!fxTwitterService.getImgUrlMap().containsKey(imageUrl)) {
                 return ResponseEntity.badRequest().build();
             }
+            String curMapUrl = fxTwitterService.getImgUrlMap().get(imageUrl);
+            if(!curMapUrl.contains("?")){
+                curMapUrl+="?format=jpg&name=small";
+            }else{
+                curMapUrl=curMapUrl.split("\\?")[0]+"?format=jpg&name=small";
+            }
 
             // 2. 请求图片服务器
-            URL url = new URI(
-                    fxTwitterService.getImgUrlMap().get(imageUrl)
-            ).toURL();
+            URL url = new URI(curMapUrl).toURL();
 
             connection = (HttpURLConnection) url.openConnection();
 
