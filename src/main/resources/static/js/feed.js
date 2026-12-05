@@ -448,7 +448,7 @@ async function loadEncryptedImage(img, imageUrl) {
 
         // 1. 请求 Java 图片代理接口
         const response = await fetch(
-            '/api/image?url=' + encodeURIComponent(imageUrl),
+            '/api/image?url=' + imageUrl,
             {
                 method: 'GET',
                 cache: 'no-store'
@@ -771,13 +771,13 @@ grid.addEventListener('click', e => {
 
     urls.forEach(url => {
 
-        const safeImageUrl = safeUrl(url);
-
-        if (!safeImageUrl) {
-            return;
-        }
-
-        validImageCount++;
+//        const safeImageUrl = safeUrl(url);
+//
+//        if (!safeImageUrl) {
+//            return;
+//        }
+//
+//        validImageCount++;
 
         const img = document.createElement('img');
 
@@ -786,16 +786,16 @@ grid.addEventListener('click', e => {
         img.referrerPolicy = 'no-referrer';
 
         // 关键：请求加密图片并在浏览器端解密
-        loadEncryptedImage(img, safeImageUrl);
+        loadEncryptedImage(img, url);
 
         wrap.appendChild(img);
     });
 
-    if (validImageCount === 0) {
-        button.disabled = false;
-        button.textContent = '没有有效图片地址';
-        return;
-    }
+//    if (validImageCount === 0) {
+//        button.disabled = false;
+//        button.textContent = '没有有效图片地址';
+//        return;
+//    }
 
     holder.replaceWith(wrap);
 

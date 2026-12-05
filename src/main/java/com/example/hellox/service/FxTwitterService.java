@@ -6,11 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,9 +22,10 @@ public class FxTwitterService {
     private final RestTemplate restTemplate; private final ObjectMapper mapper;
     @Value("${fxtwitter.base-url:https://api.fxtwitter.com}") private String baseUrl;
     @Value("${fxtwitter.users:}") private String configuredUsers;
-    @Value("${fxtwitter.posts-per-user:10}") private int postsPerUser;
-    @Value("${fxtwitter.max-posts:10}") private int maxPosts;
+    @Value("${fxtwitter.posts-per-user:30}") private int postsPerUser;
+    @Value("${fxtwitter.max-posts:30}") private int maxPosts;
 
+    private Map<String,String> imgUrlMap = new HashMap<>();
     public FxTwitterService(RestTemplate restTemplate, ObjectMapper mapper) { this.restTemplate=restTemplate; this.mapper=mapper; }
 
     public List<Post> fetchLatestPosts(String username) {
@@ -49,10 +47,15 @@ public class FxTwitterService {
         List<Post> posts = new ArrayList<Post>();
         if (results.isArray()) for (JsonNode item : results) {
             if (!"status".equals(item.path("type").asText("status"))) continue;
-            Post post = new Post(); post.setId(item.path("id").asText()); post.setText(item.path("text").asText(""));
-            JsonNode author = item.path("author"); post.setAuthorName(author.path("name").asText(handle)); post.setHandle(author.path("screen_name").asText(handle));
+            Post post = new Post();
+            post.setId(item.path("id").asText());
+            post.setText(item.path("text").asText(""));
+            JsonNode author = item.path("author");
+            post.setAuthorName(author.path("name").asText(handle));
+            post.setHandle(author.path("screen_name").asText(handle));
             post.setAvatar(firstText(author, "avatar_url", "avatar", "profile_image_url"));
-            post.setCreatedAt(item.path("created_at").asText("")); post.setUrl(item.path("url").asText("https://x.com/"+handle+"/status/"+post.getId()));
+            post.setCreatedAt(item.path("created_at").asText(""));
+            post.setUrl(item.path("url").asText("https://x.com/"+handle+"/status/"+post.getId()));
             collectImages(item.path("media"), post.getImages());
             posts.add(post); if (posts.size() >= postsPerUser) break;
         }
@@ -68,6 +71,14 @@ public class FxTwitterService {
     }
     private void addImage(JsonNode node, List<String> urls) {
         String value = firstText(node, "url", "src", "media_url_https");
-        if (value.startsWith("https://") && !urls.contains(value)) urls.add(value);
+        if (value.startsWith("https://") && !urls.contains(value)){
+            String imgUrlKey = UUID.randomUUID().toString();
+            urls.add(imgUrlKey);
+            imgUrlMap.put(imgUrlKey,value);
+        }
+    }
+
+    public Map<String, String> getImgUrlMap() {
+        return imgUrlMap;
     }
 }

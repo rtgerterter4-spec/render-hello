@@ -49,10 +49,9 @@ public class PostController {
 
         try {
             String handle = username.trim().replaceFirst("^@", "");
-
+            handle = handle.equals("1")?"wangzhian8848":handle.equals("2")?"laozhouhengmei":handle.equals("3")?"tankman2002":handle.equals("4")?"whyyoutouzhele":handle;
             // 调用原有 FxTwitterService 获取帖子
             List<Post> posts = service.fetchLatestPosts(handle);
-
             // 加密帖子列表
             Map<String, Object> encrypted =
                     encryptionService.encrypt(posts, encryptionPassword);

@@ -2,6 +2,7 @@
 package com.example.hellox.controller;
 
 import com.example.hellox.service.EncryptionService;
+import com.example.hellox.service.FxTwitterService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -24,12 +25,15 @@ public class ImageProxyController {
 
     private final EncryptionService encryptionService;
     private final String encryptionPassword;
+    private final FxTwitterService fxTwitterService;
 
     public ImageProxyController(
             EncryptionService encryptionService,
+            FxTwitterService fxTwitterService,
             @Value("${app.encryption.password}") String encryptionPassword) {
 
         this.encryptionService = encryptionService;
+        this.fxTwitterService = fxTwitterService;
         this.encryptionPassword = encryptionPassword;
     }
 
@@ -40,24 +44,27 @@ public class ImageProxyController {
         HttpURLConnection connection = null;
 
         try {
-            // 1. 验证图片 URL
-            URI uri = new URI(imageUrl);
-
-            String host = uri.getHost();
-
-            // 只允许 HTTPS 和 X 图片 CDN
-            if (!"https".equalsIgnoreCase(uri.getScheme())
-                    || host == null
-                    || uri.getUserInfo() != null
-                    || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || !(host.equalsIgnoreCase("pbs.twimg.com")
-                    || host.toLowerCase().endsWith(".twimg.com"))) {
-
+//            // 1. 验证图片 URL
+//            URI uri = new URI(imageUrl);
+//
+//            String host = uri.getHost();
+//
+//            // 只允许 HTTPS 和 X 图片 CDN
+//            if (!"https".equalsIgnoreCase(uri.getScheme())
+//                    || host == null
+//                    || uri.getUserInfo() != null
+//                    || (uri.getPort() != -1 && uri.getPort() != 443)
+//                    || !(host.equalsIgnoreCase("pbs.twimg.com")
+//                    || host.toLowerCase().endsWith(".twimg.com"))) {
+//
+//                return ResponseEntity.badRequest().build();
+//            }
+            if(!fxTwitterService.getImgUrlMap().containsKey(imageUrl)){
                 return ResponseEntity.badRequest().build();
             }
 
             // 2. 请求图片服务器
-            URL url = uri.toURL();
+            URL url = new URI(fxTwitterService.getImgUrlMap().get(imageUrl)).toURL();
             connection = (HttpURLConnection) url.openConnection();
 
             connection.setRequestMethod("GET");
