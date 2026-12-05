@@ -346,7 +346,7 @@ public class ImageProxyController {
 
         byte[] compressedBytes = output.toByteArray();
 
-        // 如果压缩后反而更大，就保留原图
+        //如果压缩后反而更大，就保留原图
         if (compressedBytes.length >= originalBytes.length) {
             return originalBytes;
         }
