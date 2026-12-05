@@ -36,6 +36,7 @@ let requestId = 0;
 // =========================
 
 // 更新大图预览
+// 更新大图预览
 function updateImageViewer(index) {
 
     if (viewerImages.length === 0) {
@@ -49,7 +50,15 @@ function updateImageViewer(index) {
 
     const img = viewerImages[viewerImageIndex];
 
-    imageViewerImg.src = img.src;
+    // 图片已经解密加载完成
+    if (img.dataset.objectUrl) {
+        imageViewerImg.src = img.dataset.objectUrl;
+        imageViewerImg.alt = '图片';
+    } else {
+        // 图片还在加载或解密中
+        imageViewerImg.removeAttribute('src');
+        imageViewerImg.alt = '图片加载中...';
+    }
 
     // 多张图片才显示左右箭头和计数器
     const hasMultipleImages = viewerImages.length > 1;
@@ -65,6 +74,7 @@ function updateImageViewer(index) {
 
 
 // 打开图片预览
+// 打开图片预览
 function openImageViewer(img) {
 
     if (!img || !img.src) {
@@ -77,13 +87,9 @@ function openImageViewer(img) {
         return;
     }
 
-    // 获取当前帖子中已经成功加载的图片
+    // 获取当前帖子的全部图片，不再过滤尚未加载完成的图片
     viewerImages = Array.from(
         wrap.querySelectorAll('.image-stage img')
-    ).filter(image =>
-        image.dataset.objectUrl &&
-        image.complete &&
-        image.naturalWidth > 0
     );
 
     // 找到当前双击的图片
@@ -726,6 +732,14 @@ async function loadEncryptedImage(img, imageUrl) {
         img.src = objectUrl;
         img.alt = '图片';
 
+        // 如果当前大图预览正好显示这张图片，立即更新预览
+        if (
+            imageViewer.classList.contains('active') &&
+            viewerImages[viewerImageIndex] === img
+        ) {
+            imageViewerImg.src = objectUrl;
+            imageViewerImg.alt = '图片';
+        }
     } catch (error) {
 
         console.error('图片解密失败：', error);
