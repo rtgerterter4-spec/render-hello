@@ -1,3 +1,4 @@
+
 package com.example.hellox.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,8 +48,28 @@ public class EncryptionService {
         secureRandom.nextBytes(salt);
         secureRandom.nextBytes(iv);
 
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(password.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+
+        int hLen = mac.getMacLength();
+        byte[] aesKey = new byte[KEY_LENGTH];
+
+        for (int block = 1, offset = 0; offset < KEY_LENGTH; block++) {
+            byte[] u = mac.doFinal(ByteBuffer.allocate(SALT_LENGTH + 4).put(salt).putInt(block).array());
+            byte[] t = u.clone();
+
+            for (int i = 1; i < ITERATIONS; i++) {
+                u = mac.doFinal(u);
+                for (int j = 0; j < hLen; j++) t[j] ^= u[j];
+            }
+
+            int copyLength = Math.min(hLen, KEY_LENGTH - offset);
+            System.arraycopy(t, 0, aesKey, offset, copyLength);
+            offset += copyLength;
+        }
+
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(pbkdf2(password.getBytes(StandardCharsets.UTF_8), salt, ITERATIONS, KEY_LENGTH), "AES"), new GCMParameterSpec(TAG_LENGTH, iv));
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(TAG_LENGTH, iv));
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("algorithm", "AES-256-GCM");
@@ -58,30 +79,7 @@ public class EncryptionService {
         result.put("iv", Base64.getEncoder().encodeToString(iv));
         result.put("ciphertext", Base64.getEncoder().encodeToString(cipher.doFinal(data)));
         if (contentType != null) result.put("contentType", contentType);
+
         return result;
-    }
-
-    private byte[] pbkdf2(byte[] password, byte[] salt, int iterations, int keyLength) throws Exception {
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(password, "HmacSHA256"));
-
-        int hLen = mac.getMacLength();
-        byte[] derivedKey = new byte[keyLength];
-
-        for (int block = 1, offset = 0; offset < keyLength; block++) {
-            byte[] u = mac.doFinal(ByteBuffer.allocate(salt.length + 4).put(salt).putInt(block).array());
-            byte[] t = u.clone();
-
-            for (int i = 1; i < iterations; i++) {
-                u = mac.doFinal(u);
-                for (int j = 0; j < hLen; j++) t[j] ^= u[j];
-            }
-
-            int copyLength = Math.min(hLen, keyLength - offset);
-            System.arraycopy(t, 0, derivedKey, offset, copyLength);
-            offset += copyLength;
-        }
-
-        return derivedKey;
     }
 }

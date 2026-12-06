@@ -1,3 +1,4 @@
+
 package com.example.hellox.service;
 
 import com.example.hellox.model.Post;
@@ -30,8 +31,10 @@ public class FxTwitterService {
 
     @Value("${fxtwitter.base-url:https://api.fxtwitter.com}")
     private String baseUrl;
+
     @Value("${fxtwitter.posts-per-user:30}")
     private int postsPerUser;
+
     @Value("${fxtwitter.max-posts:30}")
     private int maxPosts;
 
@@ -42,8 +45,8 @@ public class FxTwitterService {
 
     public List<Post> fetchLatestPosts(String username) {
         String handle = username.trim().replaceFirst("^@", "");
-
         List<Post> posts = new ArrayList<Post>();
+
         try {
             posts.addAll(fetchUser(handle));
         } catch (Exception ex) {
@@ -51,9 +54,17 @@ public class FxTwitterService {
         }
 
         posts.sort(Comparator.comparing(Post::getCreatedAt).reversed());
-
         List<Post> latest = posts.stream().limit(Math.max(0, maxPosts)).collect(Collectors.toList());
-        fetchCommentsForPosts(latest);
+
+        latest.forEach(post -> {
+            try {
+                post.setComments(fetchTopComments(post.getId()));
+            } catch (Exception ex) {
+                log.warn("获取帖子 {} 的评论失败: {}", post.getId(), ex.getMessage());
+                post.setComments(new ArrayList<Comment>());
+            }
+        });
+
         return latest;
     }
 
@@ -62,12 +73,12 @@ public class FxTwitterService {
                 .path("/2/profile/{handle}/statuses")
                 .queryParam("count", Math.max(10, Math.min(postsPerUser, 50)))
                 .buildAndExpand(handle)
-                .toUri());
+                .toUri()).path("results");
 
         List<Post> posts = new ArrayList<Post>();
 
-        if (results.path("results").isArray()) {
-            results.path("results").forEach(item -> {
+        if (results.isArray()) {
+            results.forEach(item -> {
                 if (!"status".equals(item.path("type").asText("status")) || posts.size() >= postsPerUser) return;
 
                 Post post = new Post();
@@ -86,17 +97,6 @@ public class FxTwitterService {
         return posts;
     }
 
-    private void fetchCommentsForPosts(List<Post> posts) {
-        posts.forEach(post -> {
-            try {
-                post.setComments(fetchTopComments(post.getId()));
-            } catch (Exception ex) {
-                log.warn("获取帖子 {} 的评论失败: {}", post.getId(), ex.getMessage());
-                post.setComments(new ArrayList<Comment>());
-            }
-        });
-    }
-
     private List<Comment> fetchTopComments(String postId) throws Exception {
         JsonNode replies = requestJson(UriComponentsBuilder.fromHttpUrl(baseUrl)
                 .path("/2/conversation/{id}")
@@ -104,28 +104,24 @@ public class FxTwitterService {
                 .buildAndExpand(postId)
                 .toUri()).path("replies");
 
-        if (!replies.isArray()) return new ArrayList<Comment>();
-
-        return toComments(replies);
-    }
-
-    private List<Comment> toComments(JsonNode replies) {
         List<Comment> comments = new ArrayList<Comment>();
 
-        replies.forEach(item -> {
-            if (!"status".equals(item.path("type").asText())) return;
+        if (replies.isArray()) {
+            replies.forEach(item -> {
+                if (!"status".equals(item.path("type").asText())) return;
 
-            Comment comment = new Comment();
-            comment.setId(item.path("id").asText(""));
-            comment.setText(item.path("text").asText(""));
-            comment.setAuthorName(item.path("author").path("name").asText(""));
-            comment.setHandle(item.path("author").path("screen_name").asText(""));
-            comment.setAvatar(firstText(item.path("author"), "avatar_url", "avatar", "profile_image_url"));
-            comment.setCreatedAt(item.path("created_at").asText(""));
-            comment.setUrl(item.path("url").asText(""));
-            comment.setLikes(item.path("likes").asInt(0));
-            comments.add(comment);
-        });
+                Comment comment = new Comment();
+                comment.setId(item.path("id").asText(""));
+                comment.setText(item.path("text").asText(""));
+                comment.setAuthorName(item.path("author").path("name").asText(""));
+                comment.setHandle(item.path("author").path("screen_name").asText(""));
+                comment.setAvatar(firstText(item.path("author"), "avatar_url", "avatar", "profile_image_url"));
+                comment.setCreatedAt(item.path("created_at").asText(""));
+                comment.setUrl(item.path("url").asText(""));
+                comment.setLikes(item.path("likes").asInt(0));
+                comments.add(comment);
+            });
+        }
 
         comments.sort(Comparator.comparingInt(Comment::getLikes).reversed());
         return comments.stream().limit(MAX_COMMENTS).collect(Collectors.toList());
@@ -147,17 +143,17 @@ public class FxTwitterService {
     }
 
     private void collectImages(JsonNode media, List<String> urls) {
-        if (media.path("all").isArray()) media.path("all").forEach(item -> {
-            if ("photo".equalsIgnoreCase(item.path("type").asText())) addImage(item, urls);
-        });
-    }
+        if (media.path("all").isArray()) {
+            media.path("all").forEach(item -> {
+                if (!"photo".equalsIgnoreCase(item.path("type").asText())) return;
 
-    private void addImage(JsonNode node, List<String> urls) {
-        String value = firstText(node, "url", "src", "media_url_https");
-        if (value.startsWith("https://") && !imgUrlMap.containsValue(value)) {
-            String key = UUID.randomUUID().toString();
-            urls.add(key);
-            imgUrlMap.put(key, value);
+                String value = firstText(item, "url", "src", "media_url_https");
+                if (value.startsWith("https://") && !imgUrlMap.containsValue(value)) {
+                    String key = UUID.randomUUID().toString();
+                    urls.add(key);
+                    imgUrlMap.put(key, value);
+                }
+            });
         }
     }
 

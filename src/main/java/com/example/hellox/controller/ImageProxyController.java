@@ -8,13 +8,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.client.ResponseExtractor;
-import org.springframework.http.client.ClientHttpResponse;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -30,11 +27,12 @@ import java.io.InputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 
 @RestController
 public class ImageProxyController {
+
     private static final int MAX_IMAGE_SIZE = 10 * 1024 * 1024;
     private static final int MAX_IMAGE_DIMENSION = 400;
     private static final float JPEG_QUALITY = 0.35f;
@@ -61,7 +59,7 @@ public class ImageProxyController {
         if (sourceUrl == null) return ResponseEntity.badRequest().build();
 
         try {
-            ImageDownload image = restTemplate.execute(
+            byte[][] imageData = restTemplate.execute(
                     sourceUrl.split("\\?")[0] + IMAGE_URL_SUFFIX,
                     HttpMethod.GET,
                     request -> request.getHeaders().set(HttpHeaders.USER_AGENT, USER_AGENT),
@@ -84,17 +82,18 @@ public class ImageProxyController {
                                 output.write(buffer, 0, length);
                             }
 
-                            return new ImageDownload(output.toByteArray(), contentType);
+                            return new byte[][]{output.toByteArray(), contentType.getBytes(java.nio.charset.StandardCharsets.UTF_8)};
                         }
                     }
             );
 
+            String contentType = new String(imageData[1], java.nio.charset.StandardCharsets.UTF_8);
             HttpHeaders headers = new HttpHeaders();
             headers.setCacheControl("no-store");
             headers.set("X-Content-Type-Options", "nosniff");
 
             return ResponseEntity.ok().headers(headers).body(
-                    encryptionService.encryptBytes(compressImage(image.bytes, image.contentType), encryptionPassword, image.contentType)
+                    encryptionService.encryptBytes(compressImage(imageData[0], contentType), encryptionPassword, contentType)
             );
         } catch (Exception e) {
             e.printStackTrace();
@@ -113,8 +112,7 @@ public class ImageProxyController {
         int targetHeight = Math.max(1, (int) Math.round(originalImage.getHeight() * scale));
 
         BufferedImage targetImage = new BufferedImage(targetWidth, targetHeight,
-                "image/png".equals(contentType) && originalImage.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB
-        );
+                "image/png".equals(contentType) && originalImage.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
 
         Graphics2D graphics = targetImage.createGraphics();
         try {
@@ -148,15 +146,5 @@ public class ImageProxyController {
 
         byte[] compressedBytes = output.toByteArray();
         return compressedBytes.length < originalBytes.length ? compressedBytes : originalBytes;
-    }
-
-    private static class ImageDownload {
-        private final byte[] bytes;
-        private final String contentType;
-
-        private ImageDownload(byte[] bytes, String contentType) {
-            this.bytes = bytes;
-            this.contentType = contentType;
-        }
     }
 }
