@@ -18,8 +18,6 @@ app:
 
 fxtwitter:
   base-url: ${FXTWITTER_BASE_URL:https://api.fxtwitter.com}
-  # 逗号分隔，只写 X 用户名，不需要 @。例如: elonmusk,OpenAI
-  users: ${FXTWITTER_USERS:laozhouhengmei,OpenAI}
   # 每个用户最多抓取多少条用于合并排序
   posts-per-user: ${FXTWITTER_POSTS_PER_USER:30}
   # 所有账号合并后，最终展示的最新帖子总数

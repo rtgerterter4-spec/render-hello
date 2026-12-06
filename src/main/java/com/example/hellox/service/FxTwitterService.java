@@ -4,11 +4,6 @@ import com.example.hellox.model.Post;
 import com.example.hellox.model.Comment;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,235 +12,152 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
 @Service
 public class FxTwitterService {
+
     private static final Logger log = LoggerFactory.getLogger(FxTwitterService.class);
-    private final RestTemplate restTemplate; private final ObjectMapper mapper;
+    private static final String USER_AGENT = "HelloXReader/1.0 (personal reading dashboard)";
+    private static final int MAX_COMMENTS = 10;
+
+    private final RestTemplate restTemplate;
+    private final ObjectMapper mapper;
+    private final Map<String, String> imgUrlMap = new ConcurrentHashMap<String, String>();
 
     @Value("${fxtwitter.base-url:https://api.fxtwitter.com}")
     private String baseUrl;
-
-    @Value("${fxtwitter.users:}")
-    private String configuredUsers;
-
     @Value("${fxtwitter.posts-per-user:30}")
     private int postsPerUser;
-
     @Value("${fxtwitter.max-posts:30}")
     private int maxPosts;
 
-    private Map<String,String> imgUrlMap = new HashMap<>();
-
     public FxTwitterService(RestTemplate restTemplate, ObjectMapper mapper) {
-        this.restTemplate=restTemplate;
-        this.mapper=mapper;
+        this.restTemplate = restTemplate;
+        this.mapper = mapper;
     }
 
     public List<Post> fetchLatestPosts(String username) {
-        List<Post> all = new ArrayList<Post>();
         String handle = username.trim().replaceFirst("^@", "");
 
+        List<Post> posts = new ArrayList<Post>();
         try {
-            all.addAll(fetchUser(handle));
-        }
-        catch (Exception ex) {
+            posts.addAll(fetchUser(handle));
+        } catch (Exception ex) {
             log.warn("读取 X 用户 @{} 失败: {}", handle, ex.getMessage());
         }
 
-        Collections.sort(all, new Comparator<Post>() {
-            public int compare(Post a, Post b) {
-                return b.getCreatedAt().compareTo(a.getCreatedAt());
-            }
-        });
+        posts.sort(Comparator.comparing(Post::getCreatedAt).reversed());
 
-        // 新增：只对最终要返回的帖子获取评论
-        if (all.size() > maxPosts) {
-            List<Post> latest = new ArrayList<Post>(all.subList(0, maxPosts));
-            fetchCommentsForPosts(latest);
-            return latest;
-        }
-
-        // 新增：获取每条帖子的热门评论
-        fetchCommentsForPosts(all);
-
-        return all;
+        List<Post> latest = posts.stream().limit(Math.max(0, maxPosts)).collect(Collectors.toList());
+        fetchCommentsForPosts(latest);
+        return latest;
     }
 
     private List<Post> fetchUser(String handle) throws Exception {
-        String encoded = URLEncoder.encode(handle, "UTF-8");
-
-        String url = UriComponentsBuilder.fromHttpUrl(baseUrl)
+        JsonNode results = requestJson(UriComponentsBuilder.fromHttpUrl(baseUrl)
                 .path("/2/profile/{handle}/statuses")
                 .queryParam("count", Math.max(10, Math.min(postsPerUser, 50)))
-                .buildAndExpand(encoded)
-                .toUriString();
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        headers.set("User-Agent", "HelloXReader/1.0 (personal reading dashboard)");
-
-        ResponseEntity<String> response = restTemplate.exchange(
-                new URI(url),
-                HttpMethod.GET,
-                new HttpEntity<String>(headers),
-                String.class
-        );
-
-        JsonNode root = mapper.readTree(response.getBody());
-        JsonNode results = root.path("results");
+                .buildAndExpand(handle)
+                .toUri());
 
         List<Post> posts = new ArrayList<Post>();
 
-        if (results.isArray()) for (JsonNode item : results) {
-            if (!"status".equals(item.path("type").asText("status"))) continue;
+        if (results.path("results").isArray()) {
+            results.path("results").forEach(item -> {
+                if (!"status".equals(item.path("type").asText("status")) || posts.size() >= postsPerUser) return;
 
-            Post post = new Post();
-
-            post.setId(item.path("id").asText());
-            post.setText(item.path("text").asText(""));
-
-            JsonNode author = item.path("author");
-
-            post.setAuthorName(author.path("name").asText(handle));
-            post.setHandle(author.path("screen_name").asText(handle));
-            post.setAvatar(firstText(author, "avatar_url", "avatar", "profile_image_url"));
-            post.setCreatedAt(item.path("created_at").asText(""));
-            post.setUrl(item.path("url").asText("https://x.com/"+handle+"/status/"+post.getId()));
-
-            collectImages(item.path("media"), post.getImages());
-
-            posts.add(post);
-
-            if (posts.size() >= postsPerUser) break;
+                Post post = new Post();
+                post.setId(item.path("id").asText());
+                post.setText(item.path("text").asText(""));
+                post.setAuthorName(item.path("author").path("name").asText(handle));
+                post.setHandle(item.path("author").path("screen_name").asText(handle));
+                post.setAvatar(firstText(item.path("author"), "avatar_url", "avatar", "profile_image_url"));
+                post.setCreatedAt(item.path("created_at").asText(""));
+                post.setUrl(item.path("url").asText("https://x.com/" + handle + "/status/" + post.getId()));
+                collectImages(item.path("media"), post.getImages());
+                posts.add(post);
+            });
         }
 
         return posts;
     }
 
-    // ==================== 以下为新增评论功能 ====================
-
-    /**
-     * 获取多条帖子的热门评论。
-     * 某条帖子评论获取失败，不影响其他帖子。
-     */
     private void fetchCommentsForPosts(List<Post> posts) {
-        for (Post post : posts) {
+        posts.forEach(post -> {
             try {
                 post.setComments(fetchTopComments(post.getId()));
-            }
-            catch (Exception ex) {
+            } catch (Exception ex) {
                 log.warn("获取帖子 {} 的评论失败: {}", post.getId(), ex.getMessage());
                 post.setComments(new ArrayList<Comment>());
             }
-        }
+        });
     }
 
-    /**
-     * 获取单条帖子的热门评论，按点赞数倒序取前 10 条。
-     */
     private List<Comment> fetchTopComments(String postId) throws Exception {
-
-        List<Comment> comments = new ArrayList<Comment>();
-
-        String url = UriComponentsBuilder.fromHttpUrl(baseUrl)
+        JsonNode replies = requestJson(UriComponentsBuilder.fromHttpUrl(baseUrl)
                 .path("/2/conversation/{id}")
                 .queryParam("ranking_mode", "likes")
                 .buildAndExpand(postId)
-                .toUriString();
+                .toUri()).path("replies");
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        headers.set("User-Agent", "HelloXReader/1.0 (personal reading dashboard)");
+        if (!replies.isArray()) return new ArrayList<Comment>();
 
-        ResponseEntity<String> response = restTemplate.exchange(
-                new URI(url),
-                HttpMethod.GET,
-                new HttpEntity<String>(headers),
-                String.class
-        );
+        return toComments(replies);
+    }
 
-        JsonNode root = mapper.readTree(response.getBody());
-        JsonNode replies = root.path("replies");
+    private List<Comment> toComments(JsonNode replies) {
+        List<Comment> comments = new ArrayList<Comment>();
 
-        if (!replies.isArray()) {
-            return comments;
-        }
-
-        for (JsonNode item : replies) {
-
-            // 跳过已删除或不可用的评论
-            if (!"status".equals(item.path("type").asText())) {
-                continue;
-            }
+        replies.forEach(item -> {
+            if (!"status".equals(item.path("type").asText())) return;
 
             Comment comment = new Comment();
-
             comment.setId(item.path("id").asText(""));
             comment.setText(item.path("text").asText(""));
-
-            JsonNode author = item.path("author");
-
-            comment.setAuthorName(author.path("name").asText(""));
-            comment.setHandle(author.path("screen_name").asText(""));
-            comment.setAvatar(firstText(author, "avatar_url", "avatar", "profile_image_url"));
-
+            comment.setAuthorName(item.path("author").path("name").asText(""));
+            comment.setHandle(item.path("author").path("screen_name").asText(""));
+            comment.setAvatar(firstText(item.path("author"), "avatar_url", "avatar", "profile_image_url"));
             comment.setCreatedAt(item.path("created_at").asText(""));
             comment.setUrl(item.path("url").asText(""));
             comment.setLikes(item.path("likes").asInt(0));
-
             comments.add(comment);
-        }
-
-        // 再按点赞数倒序排列，确保高赞评论排在前面
-        Collections.sort(comments, new Comparator<Comment>() {
-            public int compare(Comment a, Comment b) {
-                return Integer.compare(b.getLikes(), a.getLikes());
-            }
         });
 
-        // 只保留前 10 条
-        if (comments.size() > 10) {
-            return new ArrayList<Comment>(comments.subList(0, 10));
-        }
-
-        return comments;
+        comments.sort(Comparator.comparingInt(Comment::getLikes).reversed());
+        return comments.stream().limit(MAX_COMMENTS).collect(Collectors.toList());
     }
 
-    // ==================== 原有代码，保持不变 ====================
+    private JsonNode requestJson(URI uri) throws Exception {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+        headers.set("User-Agent", USER_AGENT);
+
+        return mapper.readTree(restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<String>(headers), String.class).getBody());
+    }
 
     private String firstText(JsonNode node, String... fields) {
-        for(String f:fields) {
-            if(node.hasNonNull(f) && node.get(f).isValueNode()) {
-                return node.get(f).asText();
-            }
+        for (String field : fields) {
+            if (node.hasNonNull(field) && node.get(field).isValueNode()) return node.get(field).asText();
         }
         return "";
     }
 
     private void collectImages(JsonNode media, List<String> urls) {
-//        JsonNode photos = media.path("photos");
-//        if (photos.isArray()) {
-//            for(JsonNode photo:photos) addImage(photo, urls);
-//        }
-
-        JsonNode all = media.path("all");
-
-        if (all.isArray()) {
-            for(JsonNode item:all) {
-                if ("photo".equalsIgnoreCase(item.path("type").asText())) {
-                    addImage(item, urls);
-                }
-            }
-        }
+        if (media.path("all").isArray()) media.path("all").forEach(item -> {
+            if ("photo".equalsIgnoreCase(item.path("type").asText())) addImage(item, urls);
+        });
     }
 
     private void addImage(JsonNode node, List<String> urls) {
         String value = firstText(node, "url", "src", "media_url_https");
-
-        if (value.startsWith("https://") && !urls.contains(value)) {
-            String imgUrlKey = UUID.randomUUID().toString();
-            urls.add(imgUrlKey);
-            imgUrlMap.put(imgUrlKey,value);
+        if (value.startsWith("https://") && !imgUrlMap.containsValue(value)) {
+            String key = UUID.randomUUID().toString();
+            urls.add(key);
+            imgUrlMap.put(key, value);
         }
     }
 

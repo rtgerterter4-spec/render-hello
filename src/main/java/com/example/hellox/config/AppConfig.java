@@ -11,7 +11,8 @@ public class AppConfig {
     @Bean
     public RestTemplate restTemplate(@Value("${fxtwitter.timeout-ms:12000}") int timeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(timeout); factory.setReadTimeout(timeout);
+        factory.setConnectTimeout(timeout);
+        factory.setReadTimeout(timeout);
         return new RestTemplate(factory);
     }
 }
