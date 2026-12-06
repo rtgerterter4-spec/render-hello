@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -133,13 +132,15 @@
         /* 每个帖子统一使用一个展开 / 收起按钮 */
         .expand-button {
             display: none;
-            margin-top: 8px;
-            padding: 0;
+            flex-shrink: 0;
+            margin-left: 12px;
+            padding: 4px 0 4px 8px;
             border: none;
             background: transparent;
             color: #65aaff;
             font-size: 13px;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .expand-button.visible {
@@ -343,7 +344,11 @@
 
         /* 卡片底部时间 */
         .post-card .post-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             flex-shrink: 0;
+            gap: 8px;
             margin-top: auto;
             padding: 10px 15px;
             border-top: 1px solid rgba(255,255,255,0.06);

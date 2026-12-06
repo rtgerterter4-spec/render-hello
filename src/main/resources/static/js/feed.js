@@ -1,4 +1,3 @@
-
 const grid = document.getElementById('postGrid');
 const statusLine = document.getElementById('status');
 const empty = document.getElementById('empty');
@@ -29,6 +28,38 @@ let cachedDecryptPassword = '';
 
 // 防止快速连续搜索导致旧请求覆盖新请求
 let requestId = 0;
+
+
+// 手机搜索后恢复页面初始缩放比例
+function resetMobileZoom() {
+    if (!window.matchMedia('(max-width: 600px)').matches) {
+        return;
+    }
+
+    // 收起手机软键盘
+    const activeElement = document.activeElement;
+    if (activeElement && typeof activeElement.blur === 'function') {
+        activeElement.blur();
+    }
+
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport) {
+        return;
+    }
+
+    // 重新应用初始视口，撤销输入框聚焦时浏览器产生的放大
+    viewport.setAttribute(
+        'content',
+        'width=device-width, initial-scale=1.0'
+    );
+
+    requestAnimationFrame(() => {
+        viewport.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0'
+        );
+    });
+}
 
 
 // =========================
@@ -465,9 +496,7 @@ function card(p) {
 
                     <div class="post-text">${esc(p.text).replace(/\n/g, '<br>')}</div>
 
-                    <button class="expand-button" type="button">
-                        展开 ↓
-                    </button>
+
 
                 </div>
 
@@ -478,6 +507,9 @@ function card(p) {
 
             <div class="post-bottom">
                 <span>${esc(formatCreateAt(getCreateAt(p)))}</span>
+                <button class="expand-button" type="button">
+                    展开 ↓
+                </button>
             </div>
 
         </article>
@@ -950,7 +982,10 @@ async function load() {
 
             unlockMessage.className = 'unlock-message';
 
-            passwordInput.focus();
+            // 桌面端保留自动聚焦；手机端不自动弹出键盘或放大页面
+            if (window.matchMedia('(min-width: 601px)').matches) {
+                passwordInput.focus();
+            }
         }
 
     } catch (error) {
@@ -1174,16 +1209,21 @@ grid.addEventListener('click', e => {
 });
 
 
-// 搜索按钮
+// 搜索按钮：手机端先收起键盘并恢复页面初始缩放
 document.getElementById('searchUser')
-    .addEventListener('click', searchUser);
+    .addEventListener('click', () => {
+        resetMobileZoom();
+        searchUser();
+    });
 
 
-// 搜索框按 Enter
+// 搜索框按 Enter：执行相同的缩放恢复逻辑
 document.getElementById('userSearch')
     .addEventListener('keydown', e => {
 
         if (e.key === 'Enter') {
+            e.preventDefault();
+            resetMobileZoom();
             searchUser();
         }
 
