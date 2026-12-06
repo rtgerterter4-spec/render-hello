@@ -59,24 +59,6 @@ public class ImageProxyController {
 
         try {
 
-            // 1. 验证图片 URL
-            /*
-            URI uri = new URI(imageUrl);
-
-            String host = uri.getHost();
-
-            // 只允许 HTTPS 和 X 图片 CDN
-            if (!"https".equalsIgnoreCase(uri.getScheme())
-                    || host == null
-                    || uri.getUserInfo() != null
-                    || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || !(host.equalsIgnoreCase("pbs.twimg.com")
-                    || host.toLowerCase().endsWith(".twimg.com"))) {
-
-                return ResponseEntity.badRequest().build();
-            }
-            */
-
             if (!fxTwitterService.getImgUrlMap().containsKey(imageUrl)) {
                 return ResponseEntity.badRequest().build();
             }
