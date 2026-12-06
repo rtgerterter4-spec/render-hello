@@ -224,7 +224,6 @@ public class FxTwitterService {
 
     private void collectImages(JsonNode media, List<String> urls) {
 //        JsonNode photos = media.path("photos");
-//
 //        if (photos.isArray()) {
 //            for(JsonNode photo:photos) addImage(photo, urls);
 //        }
