@@ -55,6 +55,7 @@ public class PostController {
                     :handle.equals("4")?"whyyoutouzhele"
                     :handle.equals("5")?"Alex8282019"
                     :handle.equals("6")?"jianmang054A"
+                    :handle.equals("7")?"DaBingJingDuo"
                     :handle;
             // 调用原有 FxTwitterService 获取帖子
             List<Post> posts = service.fetchLatestPosts(handle);
