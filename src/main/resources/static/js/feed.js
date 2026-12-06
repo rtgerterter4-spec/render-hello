@@ -31,35 +31,49 @@ let requestId = 0;
 
 
 // 手机搜索后恢复页面初始缩放比例
+
+// 手机搜索后恢复页面初始缩放比例
 function resetMobileZoom() {
     if (!window.matchMedia('(max-width: 600px)').matches) {
         return;
     }
 
     // 收起手机软键盘
-    const activeElement = document.activeElement;
-    if (activeElement && typeof activeElement.blur === 'function') {
-        activeElement.blur();
+    if (document.activeElement &&
+        typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
     }
 
     const viewport = document.querySelector('meta[name="viewport"]');
+
     if (!viewport) {
         return;
     }
 
-    // 重新应用初始视口，撤销输入框聚焦时浏览器产生的放大
+    // 保存原来的 viewport 设置
+    const originalContent = viewport.getAttribute('content');
+
+    // 临时强制页面恢复到 1 倍缩放
     viewport.setAttribute(
         'content',
-        'width=device-width, initial-scale=1.0'
+        'width=device-width, initial-scale=1, maximum-scale=1'
     );
 
-    requestAnimationFrame(() => {
+    // 等待手机浏览器重新计算页面尺寸
+    setTimeout(() => {
+
+        // 恢复原来的 viewport 设置
         viewport.setAttribute(
             'content',
-            'width=device-width, initial-scale=1.0'
+            originalContent || 'width=device-width, initial-scale=1'
         );
-    });
+
+        // 回到页面顶部，避免缩放后位置偏移
+        window.scrollTo(0, 0);
+
+    }, 300);
 }
+
 
 
 // =========================
