@@ -4,6 +4,8 @@ package com.example.hellox.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.io.IOUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
@@ -14,7 +16,7 @@ import java.util.*;
 
 @Service
 public class YouTubeDownloadService {
-
+    private static final Logger log = LoggerFactory.getLogger(YouTubeDownloadService.class);
 //    private static final String YT_DLP = "D:\\Program Files\\yt-dlp.exe";
     private static final String YT_DLP = "/usr/local/bin/yt-dlp";
     private static final String DOWNLOAD_DIR = "D:\\youtube-test\\downloads";
@@ -93,7 +95,7 @@ public class YouTubeDownloadService {
      * 下载 YouTube 最低规格音频，直接读取到 Java 内存
      */
     public byte[] downloadAudio(String videoUrl) throws Exception {
-        System.out.println("videoUrl is "+videoUrl);
+        log.info("videoUrl is "+videoUrl);
         List<String> command = Arrays.asList(
                 YT_DLP,
                 "-f", "worstaudio",
@@ -104,7 +106,7 @@ public class YouTubeDownloadService {
                 videoUrl
         );
         long begTime = System.currentTimeMillis();
-        System.out.println("begTime is "+begTime);
+        log.info("begTime is "+begTime);
         Process process = new ProcessBuilder(command).start();
         StringBuilder errorOutput = new StringBuilder();
 
@@ -126,7 +128,7 @@ public class YouTubeDownloadService {
         try (InputStream input = process.getInputStream()) {
             audioData = IOUtils.toByteArray(input);
         }
-        System.out.println("length is "+audioData.length+";spendTime is "+(System.currentTimeMillis()-begTime));
+        log.info("length is "+audioData.length+";spendTime is "+(System.currentTimeMillis()-begTime));
         int exitCode = process.waitFor();
         errorThread.join();
 
