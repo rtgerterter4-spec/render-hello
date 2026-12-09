@@ -93,7 +93,7 @@ public class YouTubeDownloadService {
      * 下载 YouTube 最低规格音频，直接读取到 Java 内存
      */
     public byte[] downloadAudio(String videoUrl) throws Exception {
-
+        System.out.println("videoUrl is "+videoUrl);
         List<String> command = Arrays.asList(
                 YT_DLP,
                 "-f", "worstaudio",
@@ -104,6 +104,7 @@ public class YouTubeDownloadService {
                 videoUrl
         );
         long begTime = System.currentTimeMillis();
+        System.out.println("begTime is "+begTime);
         Process process = new ProcessBuilder(command).start();
         StringBuilder errorOutput = new StringBuilder();
 
