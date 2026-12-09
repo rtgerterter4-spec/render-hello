@@ -15,7 +15,8 @@ import java.util.*;
 @Service
 public class YouTubeDownloadService {
 
-    private static final String YT_DLP = "D:\\Program Files\\yt-dlp.exe";
+//    private static final String YT_DLP = "D:\\Program Files\\yt-dlp.exe";
+    private static final String YT_DLP = "/usr/local/bin/yt-dlp";
     private static final String DOWNLOAD_DIR = "D:\\youtube-test\\downloads";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
