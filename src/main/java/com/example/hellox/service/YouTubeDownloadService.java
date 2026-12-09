@@ -154,7 +154,6 @@ public class YouTubeDownloadService {
             builder.redirectError(errorFile);
 
             Process process = builder.start();
-
             String result = new String(
                     org.apache.commons.io.IOUtils.toByteArray(process.getInputStream()),
                     StandardCharsets.UTF_8
