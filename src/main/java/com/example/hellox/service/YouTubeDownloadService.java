@@ -96,6 +96,11 @@ public class YouTubeDownloadService {
      */
     public byte[] downloadAudio(String videoUrl) throws Exception {
         log.info("videoUrl is "+videoUrl);
+        if(1==1){
+            log.info("test sleep");
+            Thread.sleep(10*1000);
+            return new byte[]{1,2};
+        }
         List<String> command = Arrays.asList(
                 YT_DLP,
                 "-f", "worstaudio",
