@@ -61,8 +61,9 @@ public class YouTubeController {
     @GetMapping("/videos")
     public ResponseEntity<?> getVideos(@RequestParam(value = "channel", required = false) String channel) {
         if("1".equals(channel)){//test
+            log.info("error 111");
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap("error ", "111"));
+                    .body(Collections.singletonMap("error ", "222"));
         }
         try {
             channel="https://www.youtube.com/@wangzhian";
