@@ -3,11 +3,11 @@ package com.example.hellox.controller;
 
 import com.example.hellox.model.YouTubeVideo;
 import com.example.hellox.service.YouTubeDownloadService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -76,9 +76,82 @@ public class YouTubeController {
     /**
      * 下载指定视频音频
      */
-    @GetMapping("/download")
-    public String download(@RequestParam String url) throws Exception {
-         byte[] data = youtubeService.downloadAudio(url);
-         return "success"+data.length;
+    @PostMapping("/download")
+    public ResponseEntity<?> download(@RequestParam String videoId) throws Exception {
+        try {
+            byte[] audio = youtubeService.downloadAudio(videoId);
+            String extension = getAudioExtension(audio);
+            String contentType = null;
+            switch (extension) {
+                case "webm":
+                    contentType = "audio/webm";
+                    break;
+                case "m4a":
+                    contentType = "audio/mp4";
+                    break;
+                case "mp3":
+                    contentType = "audio/mpeg";
+                    break;
+                case "ogg":
+                    contentType = "audio/ogg";
+                    break;
+                default:
+                    contentType = "application/octet-stream";
+            }
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType(contentType));
+            headers.setContentLength(audio.length);
+            headers.setContentDisposition(
+                    ContentDisposition.attachment()
+                            .filename("youtube-audio." + extension, StandardCharsets.UTF_8)
+                            .build()
+            );
+
+            return new ResponseEntity<>(audio, headers, HttpStatus.OK);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body("音频下载失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据音频文件头识别扩展名
+     */
+    public String getAudioExtension(byte[] audio) {
+        if (audio == null || audio.length < 8) {
+            return "bin";
+        }
+
+        // WebM
+        if ((audio[0] & 0xFF) == 0x1A &&
+                (audio[1] & 0xFF) == 0x45 &&
+                (audio[2] & 0xFF) == 0xDF &&
+                (audio[3] & 0xFF) == 0xA3) {
+            return "webm";
+        }
+
+        // M4A / MP4
+        if (audio[4] == 'f' && audio[5] == 't' &&
+                audio[6] == 'y' && audio[7] == 'p') {
+            return "m4a";
+        }
+
+        // MP3
+        if ((audio[0] == 'I' && audio[1] == 'D' && audio[2] == '3') ||
+                ((audio[0] & 0xFF) == 0xFF && (audio[1] & 0xE0) == 0xE0)) {
+            return "mp3";
+        }
+
+        // OGG
+        if (audio[0] == 'O' && audio[1] == 'g' &&
+                audio[2] == 'g' && audio[3] == 'S') {
+            return "ogg";
+        }
+
+        return "bin";
     }
 }

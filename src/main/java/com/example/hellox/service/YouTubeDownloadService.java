@@ -150,17 +150,17 @@ public class YouTubeDownloadService {
     /**
      * 下载 YouTube 最低规格音频，直接读取到 Java 内存
      *
-     * @param videoUrl 视频地址
+     * @param videoId 视频id
      */
-    public byte[] downloadAudio(String videoUrl) throws Exception {
+    public byte[] downloadAudio(String videoId) throws Exception {
 
-        File cookieFile = createCookieFile(this.ytbCookies);
+        Path cookieFile = createTempCookiesFile();
         File errorFile = File.createTempFile("yt-dlp-", ".log");
-
         try {
+            String videoUrl = "https://www.youtube.com/watch?v=" + videoId;
             List<String> command = Arrays.asList(
                     YT_DLP,
-                    "--cookies", cookieFile.getAbsolutePath(),
+                    "--cookies", cookieFile.toString(),
                     "--js-runtimes", "deno",
                     "-f", "worstaudio",
                     "--no-playlist",
@@ -201,7 +201,7 @@ public class YouTubeDownloadService {
             return audioData;
 
         } finally {
-            Files.deleteIfExists(cookieFile.toPath());
+            Files.deleteIfExists(cookieFile);
             Files.deleteIfExists(errorFile.toPath());
         }
     }
