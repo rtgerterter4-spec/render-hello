@@ -3,6 +3,8 @@ package com.example.hellox.controller;
 
 import com.example.hellox.model.YouTubeVideo;
 import com.example.hellox.service.YouTubeDownloadService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,6 +18,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/youtube")
 public class YouTubeController {
+
+    private static final Logger log = LoggerFactory.getLogger(YouTubeController.class);
 
     private final YouTubeDownloadService youtubeService;
 
@@ -79,6 +83,7 @@ public class YouTubeController {
     @PostMapping("/download")
     public ResponseEntity<?> download(@RequestParam String videoId) throws Exception {
         try {
+            log.info("enter download");
             byte[] audio = youtubeService.downloadAudio(videoId);
             String extension = getAudioExtension(audio);
             String contentType = null;
