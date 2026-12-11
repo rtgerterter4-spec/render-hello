@@ -39,6 +39,7 @@ RUN curl -fL \
 # 创建下载目录
 RUN mkdir -p /app/downloads
 
+
 # 复制 Java 项目
 COPY --from=build /app/target/hello-x-reader-1.0.0.jar app.jar
 

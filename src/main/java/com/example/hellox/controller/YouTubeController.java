@@ -60,6 +60,10 @@ public class YouTubeController {
      */
     @GetMapping("/videos")
     public ResponseEntity<?> getVideos(@RequestParam(value = "channel", required = false) String channel) {
+        if("1".equals(channel)){//test
+            return ResponseEntity.badRequest()
+                    .body(Collections.singletonMap("error ", "111"));
+        }
         try {
             channel="https://www.youtube.com/@wangzhian";
             List<YouTubeVideo> videos = youtubeService.getLatestPublicVideos(channel);
