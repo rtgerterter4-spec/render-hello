@@ -155,6 +155,9 @@ public class YouTubeDownloadService {
     public byte[] downloadAudio(String videoId) throws Exception {
 
         Path cookieFile = createTempCookiesFile();
+        log.info("YouTube Cookie 文件是否存在：{}", Files.exists(cookieFile));
+        log.info("YouTube Cookie 文件大小：{} bytes", Files.size(cookieFile));
+        log.info("yt-dlp Cookie 文件路径：{}", cookieFile);
         File errorFile = File.createTempFile("yt-dlp-", ".log");
         try {
             String videoUrl = "https://www.youtube.com/watch?v=" + videoId;
