@@ -19,13 +19,15 @@ FROM eclipse-temurin:8-jre
 
 WORKDIR /app
 
-# 安装 FFmpeg、Node.js 和必要工具
+# 安装 Deno（用于处理 YouTube JavaScript 挑战）
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
+# 安装 FFmpeg 和必要工具
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     ffmpeg \
     curl \
-    ca-certificates \
-    nodejs && \
+    ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 # 安装 yt-dlp
@@ -41,7 +43,9 @@ RUN mkdir -p /app/downloads
 COPY --from=build /app/target/hello-x-reader-1.0.0.jar app.jar
 
 # 检查安装结果
-RUN yt-dlp --version && ffmpeg -version
+RUN yt-dlp --version && \
+    deno --version && \
+    ffmpeg -version
 
 EXPOSE 8080
 

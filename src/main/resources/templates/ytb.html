@@ -1,0 +1,1188 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Audio Downloader</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0b0e14;
+            color: #e5e7eb;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                         "Microsoft YaHei", sans-serif;
+        }
+
+        button, input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .page {
+            max-width: 1120px;
+            margin: auto;
+            padding: 32px 24px 60px;
+        }
+
+        /* Header */
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 38px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: #ff3434;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 5px 22px #ff343433;
+        }
+
+        .brand-name {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+
+        .brand-subtitle {
+            margin-top: 4px;
+            font-size: 12px;
+            color: #737d8d;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 13px;
+            border: 1px solid #252c38;
+            border-radius: 30px;
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+
+        .status-dot.offline {
+            background: #eab65c;
+        }
+
+        /* Introduction */
+
+        .intro {
+            margin-bottom: 26px;
+        }
+
+        .intro h1 {
+            font-size: clamp(25px, 4vw, 34px);
+            font-weight: 750;
+            letter-spacing: -.8px;
+        }
+
+        .intro p {
+            margin-top: 10px;
+            color: #8993a3;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* Panel */
+
+        .panel {
+            background: #131821;
+            border: 1px solid #252d3a;
+            border-radius: 16px;
+            padding: 23px;
+            margin-bottom: 32px;
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 650;
+            margin-bottom: 17px;
+        }
+
+        .upload-area {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px;
+            background: #0e131b;
+            border: 1px dashed #3b4657;
+            border-radius: 12px;
+            transition: .2s;
+        }
+
+        .upload-area:hover {
+            border-color: #718096;
+        }
+
+        .file-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: #202a39;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-size: 13px;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-desc {
+            margin-top: 5px;
+            color: #737f91;
+            font-size: 12px;
+        }
+
+        .select-btn {
+            padding: 9px 14px;
+            border: 1px solid #394457;
+            background: #202938;
+            color: #dce3ed;
+            border-radius: 8px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .select-btn:hover:not(:disabled) {
+            background: #2a374b;
+        }
+
+        #cookieFile {
+            display: none;
+        }
+
+        .upload-tip {
+            margin-top: 12px;
+            color: #788394;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .upload-tip span {
+            color: #eab65c;
+        }
+
+        .query-row {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .primary-btn {
+            min-width: 150px;
+            padding: 12px 22px;
+            border: 0;
+            border-radius: 9px;
+            background: #e83b3b;
+            color: white;
+            font-size: 13px;
+            font-weight: 650;
+            transition: .2s;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            background: #ff4b4b;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .cookie-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            color: #eab65c;
+            font-size: 12px;
+        }
+
+        .cookie-status.ready {
+            color: #22c55e;
+        }
+
+        /* Video Header */
+
+        .video-section {
+            margin-top: 38px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 17px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .video-count {
+            margin-left: 9px;
+            color: #7f8a9b;
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        .refresh-label {
+            color: #788394;
+            font-size: 12px;
+        }
+
+        /* Video List */
+
+        .video-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .video-card {
+            display: flex;
+            align-items: center;
+            gap: 17px;
+            padding: 15px;
+            background: #131821;
+            border: 1px solid #252d3a;
+            border-radius: 13px;
+            transition: .2s;
+        }
+
+        .video-card:hover {
+            border-color: #46546a;
+            background: #161e29;
+        }
+
+        .thumbnail {
+            width: 190px;
+            height: 107px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 9px;
+            background: #222b38;
+        }
+
+        .thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .duration {
+            position: absolute;
+            right: 7px;
+            bottom: 7px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: #000c;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .video-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .video-title {
+            color: #edf1f7;
+            font-size: 14px;
+            font-weight: 650;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 8px;
+            color: #8290a3;
+            font-size: 11px;
+        }
+
+        .video-description {
+            margin-top: 9px;
+            color: #8d98a8;
+            font-size: 12px;
+            line-height: 1.65;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-action {
+            width: 105px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .download-btn {
+            padding: 10px 15px;
+            border: 1px solid #3a4659;
+            border-radius: 8px;
+            background: #202b3b;
+            color: #e0e8f4;
+            font-size: 12px;
+            transition: .2s;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            border-color: #e83b3b;
+            background: #352329;
+            color: #ff7777;
+        }
+
+        .download-btn.downloading {
+            color: #eab65c;
+        }
+
+        /* Empty & Loading */
+
+        .empty-state {
+            padding: 65px 20px;
+            text-align: center;
+            background: #131821;
+            border: 1px solid #252d3a;
+            border-radius: 13px;
+        }
+
+        .empty-icon {
+            font-size: 35px;
+            margin-bottom: 14px;
+        }
+
+        .empty-title {
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        .empty-desc {
+            margin-top: 8px;
+            color: #788394;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid #ffffff44;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Toast */
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 30px;
+            transform: translate(-50%, 20px);
+            padding: 12px 20px;
+            border: 1px solid #384458;
+            border-radius: 9px;
+            background: #202938;
+            color: #e5e7eb;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: .25s;
+            z-index: 100;
+            max-width: calc(100% - 32px);
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .toast.error {
+            border-color: #8d3737;
+            background: #382020;
+        }
+
+        .footer {
+            margin-top: 38px;
+            text-align: center;
+            color: #586273;
+            font-size: 11px;
+        }
+
+        @media (max-width: 680px) {
+            .page {
+                padding: 23px 15px 45px;
+            }
+
+            .header {
+                margin-bottom: 28px;
+            }
+
+            .status-pill {
+                font-size: 0;
+                padding: 10px;
+            }
+
+            .status-dot {
+                width: 8px;
+                height: 8px;
+            }
+
+            .panel {
+                padding: 17px;
+            }
+
+            .upload-area {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .select-btn {
+                padding: 8px 10px;
+            }
+
+            .video-card {
+                align-items: flex-start;
+                gap: 12px;
+                padding: 12px;
+            }
+
+            .thumbnail {
+                width: 116px;
+                height: 78px;
+            }
+
+            .video-title {
+                font-size: 12px;
+                -webkit-line-clamp: 3;
+            }
+
+            .video-description {
+                display: none;
+            }
+
+            .video-meta {
+                gap: 7px;
+                font-size: 10px;
+            }
+
+            .video-action {
+                width: auto;
+                align-self: center;
+            }
+
+            .download-btn {
+                padding: 9px 10px;
+                font-size: 11px;
+            }
+
+            .section-title {
+                font-size: 16px;
+            }
+
+            .query-row {
+                justify-content: stretch;
+            }
+
+            .query-row button {
+                flex: 1;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon">▶</div>
+            <div>
+                <div class="brand-name">YouTube Audio</div>
+                <div class="brand-subtitle">Personal Audio Downloader</div>
+            </div>
+        </div>
+
+        <div class="status-pill">
+            <span class="status-dot" id="statusDot"></span>
+            <span>个人下载工具</span>
+        </div>
+    </header>
+
+    <section class="intro">
+        <h1>YouTube 音频下载器</h1>
+        <p>
+            获取指定 YouTube 账号的最新公开视频，
+            选择需要的视频并下载音频。
+        </p>
+    </section>
+
+    <!-- Cookie 上传 -->
+
+    <section class="panel">
+        <div class="panel-title">01 / 身份验证</div>
+
+        <div class="upload-area">
+            <div class="file-icon">📄</div>
+
+            <div class="file-info">
+                <div class="file-name" id="fileName">
+                    尚未上传 Cookie
+                </div>
+                <div class="file-desc" id="fileDesc">
+                    请上传 youtube-cookies.txt
+                </div>
+            </div>
+
+            <label class="select-btn" for="cookieFile">
+                选择文件
+            </label>
+
+            <input
+                    type="file"
+                    id="cookieFile"
+                    accept=".txt"
+            >
+        </div>
+
+        <div class="upload-tip">
+            <span>注意：</span>
+            Cookie 上传后由 Java 后台保存在内存中。
+            后续查询视频和下载音频无需重复上传。
+            如果后台重启，需要重新上传 Cookie。
+        </div>
+
+        <div class="cookie-status" id="cookieStatus">
+            <span>●</span>
+            <span>Cookie 尚未上传</span>
+        </div>
+
+        <div class="query-row">
+            <button class="select-btn" id="uploadBtn" disabled>
+                上传 Cookie
+            </button>
+
+            <button class="primary-btn" id="queryBtn" disabled>
+                查询最新视频
+            </button>
+        </div>
+    </section>
+
+    <!-- 视频列表 -->
+
+    <section class="video-section">
+        <div class="section-header">
+            <div class="section-title">
+                最新视频
+                <span class="video-count" id="videoCount">
+                    0 个视频
+                </span>
+            </div>
+
+            <div class="refresh-label" id="queryStatus">
+                等待查询
+            </div>
+        </div>
+
+        <div class="video-list" id="videoList">
+            <div class="empty-state">
+                <div class="empty-icon">🎬</div>
+                <div class="empty-title">暂无视频数据</div>
+                <div class="empty-desc">
+                    上传 Cookie 文件后，点击查询最新视频。
+                    <br>
+                    后台将获取配置账号最新的 10 个公开视频。
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        YouTube Audio Downloader · Personal Use
+    </footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ==============================
+    // 后端接口配置
+    // ==============================
+
+    const API = {
+        // 独立上传 Cookie
+        cookies: "/api/youtube/cookies",
+
+        // 查询视频，不再上传 Cookie
+        videos: "/api/youtube/videos",
+
+        // 下载音频，只传 videoId
+        download: "/api/youtube/download"
+    };
+
+    const MAX_COOKIE_SIZE = 5 * 1024 * 1024;
+
+    let cookieFile = null;
+    let cookieUploaded = false;
+    let videos = [];
+    let toastTimer = null;
+
+    const cookieInput = document.getElementById("cookieFile");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const queryBtn = document.getElementById("queryBtn");
+    const videoList = document.getElementById("videoList");
+    const videoCount = document.getElementById("videoCount");
+    const queryStatus = document.getElementById("queryStatus");
+    const cookieStatus = document.getElementById("cookieStatus");
+    const statusDot = document.getElementById("statusDot");
+
+    // ==============================
+    // Cookie 状态
+    // ==============================
+
+    function setCookieStatus(ready, message) {
+        cookieUploaded = ready;
+
+        cookieStatus.className =
+            "cookie-status" + (ready ? " ready" : "");
+
+        cookieStatus.innerHTML =
+            "<span>●</span><span>" + message + "</span>";
+
+        statusDot.classList.toggle("offline", !ready);
+
+        queryBtn.disabled = !ready;
+    }
+
+    // ==============================
+    // Cookie 文件选择
+    // ==============================
+
+    cookieInput.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith(".txt")) {
+            showToast("请选择 .txt 格式的 Cookie 文件", true);
+            this.value = "";
+            return;
+        }
+
+        if (file.size === 0 || file.size > MAX_COOKIE_SIZE) {
+            showToast("Cookie 文件不能为空且不能超过 5MB", true);
+            this.value = "";
+            return;
+        }
+
+        cookieFile = file;
+
+        // 新文件尚未上传，必须重新上传
+        setCookieStatus(false, "Cookie 尚未上传");
+
+        document.getElementById("fileName").textContent = file.name;
+
+        document.getElementById("fileDesc").textContent =
+            "文件大小：" + formatFileSize(file.size);
+
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "上传 Cookie";
+    });
+
+    // ==============================
+    // 上传 Cookie
+    // ==============================
+
+    uploadBtn.addEventListener("click", async function () {
+        if (!cookieFile || uploadBtn.disabled) return;
+
+        const currentFile = cookieFile;
+        const formData = new FormData();
+
+        formData.append("cookies", currentFile);
+
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = "上传中...";
+
+        try {
+            const response = await fetch(API.cookies, {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error(await getErrorMessage(response));
+            }
+
+            const result = await response.json();
+
+            // 防止上传过程中用户选择了另一个文件
+            if (cookieFile !== currentFile) return;
+
+            setCookieStatus(true, "Cookie 已成功上传，后台缓存就绪");
+
+            document.getElementById("fileName").textContent =
+                "✓ Cookie 已上传";
+
+            document.getElementById("fileDesc").textContent =
+                "Java 后台内存缓存已就绪";
+
+            uploadBtn.textContent = "重新上传";
+            uploadBtn.disabled = false;
+
+            showToast(result.message || "Cookie 上传成功");
+
+        } catch (error) {
+            if (cookieFile === currentFile) {
+                setCookieStatus(false, "Cookie 上传失败");
+
+                uploadBtn.textContent = "重新上传";
+                uploadBtn.disabled = false;
+            }
+
+            showToast(error.message || "Cookie 上传失败", true);
+        }
+    });
+
+    // ==============================
+    // 查询最新视频
+    // ==============================
+
+    queryBtn.addEventListener("click", async function () {
+        if (!cookieUploaded) {
+            showToast("请先上传 Cookie 文件", true);
+            return;
+        }
+
+        setQueryLoading(true);
+        queryStatus.textContent = "正在查询...";
+        renderLoading();
+
+        try {
+            // GET 请求，不再上传 Cookie
+            const response = await fetch(API.videos, {
+                method: "GET"
+            });
+
+            if (!response.ok) {
+                throw new Error(await getErrorMessage(response));
+            }
+
+            const result = await response.json();
+
+            if (!result || !Array.isArray(result.videos)) {
+                throw new Error("后台返回的数据格式不正确");
+            }
+
+            videos = result.videos;
+
+            renderVideos();
+
+            queryStatus.textContent =
+                "查询完成 · " + new Date().toLocaleTimeString();
+
+            showToast("成功获取 " + videos.length + " 个视频");
+
+        } catch (error) {
+            videos = [];
+            renderVideos();
+
+            queryStatus.textContent = "查询失败";
+
+            showToast(error.message || "查询失败，请稍后重试", true);
+
+        } finally {
+            setQueryLoading(false);
+        }
+    });
+
+    // ==============================
+    // 下载音频
+    // ==============================
+
+    async function downloadAudio(video, button) {
+        if (!cookieUploaded) {
+            showToast("请先上传 Cookie 文件", true);
+            return;
+        }
+
+        if (button.disabled) return;
+
+        const originalText = button.textContent;
+
+        button.disabled = true;
+        button.classList.add("downloading");
+
+        button.innerHTML =
+            '<span class="loading">' +
+            '<span class="spinner"></span>下载中</span>';
+
+        try {
+            // 只传视频 ID，不再传 Cookie
+            const response = await fetch(
+                API.download + "?videoId=" +
+                encodeURIComponent(video.id),
+                {
+                    method: "POST"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(await getErrorMessage(response));
+            }
+
+            const blob = await response.blob();
+
+            if (!blob.size) {
+                throw new Error("后台返回的音频文件为空");
+            }
+
+            const fileName = getDownloadFileName(
+                response,
+                video.title
+            );
+
+            const objectUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = objectUrl;
+            link.download = fileName;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+            button.textContent = "下载完成";
+
+            showToast("音频下载完成：" + fileName);
+
+        } catch (error) {
+            button.textContent = originalText;
+
+            showToast(error.message || "音频下载失败", true);
+
+        } finally {
+            button.disabled = false;
+            button.classList.remove("downloading");
+
+            if (button.textContent === "下载完成") {
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2500);
+            }
+        }
+    }
+
+    // ==============================
+    // 渲染视频列表
+    // ==============================
+
+    function renderVideos() {
+        videoList.replaceChildren();
+
+        videoCount.textContent = videos.length + " 个视频";
+
+        if (videos.length === 0) {
+            videoList.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <div class="empty-title">没有找到公开视频</div>
+                    <div class="empty-desc">
+                        请检查后台账号配置或 Cookie 文件。
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        videos.forEach(video => {
+            const card = document.createElement("div");
+            card.className = "video-card";
+
+            // 缩略图
+            const thumbnail = document.createElement("div");
+            thumbnail.className = "thumbnail";
+
+            if (video.thumbnail) {
+                const img = document.createElement("img");
+
+                img.src = video.thumbnail;
+                img.alt = video.title || "YouTube video";
+                img.loading = "lazy";
+                img.referrerPolicy = "no-referrer";
+
+                img.onerror = () => {
+                    img.style.display = "none";
+                };
+
+                thumbnail.appendChild(img);
+            }
+
+            const duration = document.createElement("span");
+            duration.className = "duration";
+            duration.textContent = formatDuration(video.duration);
+
+            thumbnail.appendChild(duration);
+
+            // 视频信息
+            const info = document.createElement("div");
+            info.className = "video-info";
+
+            const title = document.createElement("div");
+            title.className = "video-title";
+            title.textContent = video.title || "未命名视频";
+
+            const meta = document.createElement("div");
+            meta.className = "video-meta";
+
+            const published = document.createElement("span");
+
+            published.textContent = video.publishedAt
+                ? "📅 " + formatDate(video.publishedAt)
+                : "📅 未知时间";
+
+            const videoId = document.createElement("span");
+            videoId.textContent = "ID: " + (video.id || "");
+
+            meta.append(published, videoId);
+
+            const description = document.createElement("div");
+            description.className = "video-description";
+
+            description.textContent =
+                video.description || "暂无描述信息";
+
+            info.append(title, meta, description);
+
+            // 下载按钮
+            const action = document.createElement("div");
+            action.className = "video-action";
+
+            const button = document.createElement("button");
+            button.className = "download-btn";
+            button.textContent = "↓ 下载音频";
+
+            button.addEventListener("click", () => {
+                downloadAudio(video, button);
+            });
+
+            action.appendChild(button);
+
+            card.append(thumbnail, info, action);
+            videoList.appendChild(card);
+        });
+    }
+
+    // ==============================
+    // 加载状态
+    // ==============================
+
+    function renderLoading() {
+        videoList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <span class="loading">
+                        <span class="spinner"></span>
+                    </span>
+                </div>
+                <div class="empty-title">正在获取最新视频</div>
+                <div class="empty-desc">
+                    正在连接 YouTube，请稍候...
+                </div>
+            </div>
+        `;
+    }
+
+    function setQueryLoading(loading) {
+        queryBtn.disabled = loading || !cookieUploaded;
+
+        queryBtn.innerHTML = loading
+            ? '<span class="loading"><span class="spinner"></span>正在查询</span>'
+            : "查询最新视频";
+    }
+
+    // ==============================
+    // 工具方法
+    // ==============================
+
+    function formatDuration(value) {
+        if (value === null || value === undefined || value === "") {
+            return "--:--";
+        }
+
+        if (typeof value === "string" && value.includes(":")) {
+            return value;
+        }
+
+        const seconds = Math.max(0, Number(value) || 0);
+
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+
+        return h > 0
+            ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+            : `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function formatDate(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+
+        return date.toLocaleDateString("zh-CN");
+    }
+
+    function formatFileSize(bytes) {
+        return bytes >= 1024 * 1024
+            ? (bytes / 1024 / 1024).toFixed(2) + " MB"
+            : (bytes / 1024).toFixed(2) + " KB";
+    }
+
+    function getDownloadFileName(response, title) {
+        const disposition =
+            response.headers.get("Content-Disposition");
+
+        if (disposition) {
+            const utf8Match =
+                disposition.match(/filename\*=UTF-8''([^;]+)/i);
+
+            if (utf8Match) {
+                try {
+                    return decodeURIComponent(utf8Match[1]);
+                } catch (e) {
+                    // 使用默认文件名
+                }
+            }
+
+            const normalMatch =
+                disposition.match(/filename="?([^";]+)"?/i);
+
+            if (normalMatch) {
+                return normalMatch[1];
+            }
+        }
+
+        const safeTitle = (title || "youtube-audio")
+            .replace(/[\\/:*?"<>|]/g, "_")
+            .trim()
+            .slice(0, 100);
+
+        return (safeTitle || "youtube-audio") + ".mp3";
+    }
+
+    async function getErrorMessage(response) {
+        try {
+            const contentType =
+                response.headers.get("Content-Type") || "";
+
+            if (contentType.includes("application/json")) {
+                const data = await response.json();
+
+                return data.message || data.error || "后台请求失败";
+            }
+
+            return await response.text() || "后台请求失败";
+
+        } catch (e) {
+            return "后台请求失败，HTTP " + response.status;
+        }
+    }
+
+    function showToast(message, isError = false) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+        toast.className = "toast show" +
+            (isError ? " error" : "");
+
+        clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(() => {
+            toast.className = "toast";
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>

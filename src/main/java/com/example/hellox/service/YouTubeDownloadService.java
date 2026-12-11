@@ -1,150 +1,229 @@
 
 package com.example.hellox.service;
 
+import com.example.hellox.model.YouTubeVideo;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.thymeleaf.util.StringUtils;
 
-import java.io.*;
-import java.math.BigDecimal;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.*;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class YouTubeDownloadService {
+
     private static final Logger log = LoggerFactory.getLogger(YouTubeDownloadService.class);
-//    private static final String YT_DLP = "D:\\Program Files\\yt-dlp.exe";
     private static final String YT_DLP = "/usr/local/bin/yt-dlp";
-    private static final String DOWNLOAD_DIR = "D:\\youtube-test\\downloads";
+//    private static final String YT_DLP = "D:\\Program Files\\yt-dlp.exe";
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    /**
-     * 获取频道最新10个公开视频
-     */
+    private byte[] ytbCookies = null;
 
     /**
      * 获取频道最新10条公开视频
+     *
+     * @param channelUrl 频道地址
      */
-
     /**
-     * 获取频道最新10条公开视频
+     * 查询频道最新的公开视频
      */
-    public List<Map<String, String>> getLatestPublicVideos(String channelUrl) throws Exception {
-
-        List<String> command = Arrays.asList(
-                YT_DLP,
-                "--dump-single-json",
-                "--flat-playlist",
-                "--ignore-errors",
-                "--no-warnings",
-                "--playlist-end", "30",
-                channelUrl.replaceAll("/+$", "") + "/videos"
-        );
-
-        String result = execute(command);
-        JsonNode entries = objectMapper.readTree(result).path("entries");
-
-        List<Map<String, String>> videos = new ArrayList<>();
-
-        for (JsonNode video : entries) {
-            String availability = video.path("availability").asText();
-
-            // 排除会员专享、私人及其他非公开状态
-            if (!"null".equals(availability)) {
-                continue;
-            }
-
-            String title = video.path("title").asText();
-            String url = video.path("url").asText();
-
-            if (title.isEmpty() || url.isEmpty()) {
-                continue;
-            }
-
-            Map<String, String> item = new LinkedHashMap<>();
-            item.put("title", title);
-            item.put("url", url);
-
-            videos.add(item);
-
-            if (videos.size() >= 10) {
-                break;
-            }
+    public List<YouTubeVideo> getLatestPublicVideos(String channelUrl) throws Exception {
+        if (ytbCookies==null) {
+            throw new IllegalStateException("请先上传 YouTube Cookie 文件");
         }
 
-        return videos;
+        if (channelUrl == null || channelUrl.trim().isEmpty()) {
+            throw new IllegalArgumentException("请配置或传入 YouTube 频道地址");
+        }
+
+        URI uri = URI.create(channelUrl);
+        if (!("http".equalsIgnoreCase(uri.getScheme()) ||
+                "https".equalsIgnoreCase(uri.getScheme())) || uri.getHost() == null) {
+            throw new IllegalArgumentException("YouTube 频道地址不正确");
+        }
+
+        if (!channelUrl.endsWith("/videos")) {
+            channelUrl = channelUrl.replaceAll("/+$", "") + "/videos";
+        }
+
+        Path cookiesFile = createTempCookiesFile();
+
+        try {
+            List<String> command = Arrays.asList(
+                    YT_DLP,
+                    "--cookies", cookiesFile.toString(),
+                    "--dump-single-json",
+                    "--flat-playlist",
+                    "--ignore-errors",
+                    "--no-warnings",
+                    "--playlist-end", "30",
+                    channelUrl.replaceAll("/+$", "") + "/videos"
+            );
+
+            String result = execute(command);
+
+            JsonNode root = objectMapper.readTree(result);
+            JsonNode entries = root.path("entries");
+
+            List<YouTubeVideo> videos = new ArrayList<>();
+
+            if (entries.isArray()) {
+                for (JsonNode entry : entries) {
+                    if (entry == null || entry.isNull()) {
+                        continue;
+                    }
+
+                    String availability = entry.path("availability").asText("");
+                    if (!StringUtils .isEmpty(availability)&&!"public".equalsIgnoreCase(availability)) {
+                        continue;
+                    }
+
+                    String id = entry.path("id").asText("");
+                    String title = entry.path("title").asText("");
+
+                    if (id.isEmpty() || title.isEmpty()) {
+                        continue;
+                    }
+
+                    String thumbnail = entry.path("thumbnail").asText("");
+                    String publishedAt = entry.path("upload_date").asText("");
+                    String description = entry.path("description").asText("");
+
+                    Long duration = entry.hasNonNull("duration")
+                            ? entry.path("duration").asLong() : null;
+
+                    videos.add(new YouTubeVideo(
+                            id,
+                            title,
+                            thumbnail,
+                            duration,
+                            publishedAt,
+                            description
+                    ));
+
+                    if (videos.size() >= 10) {
+                        break;
+                    }
+                }
+            }
+
+            return videos;
+
+        } finally {
+            Files.deleteIfExists(cookiesFile);
+        }
     }
 
-
-
     /**
-     * 下载指定视频的音频，转换为MP3
+     * 创建 yt-dlp 使用的临时 Cookie 文件
      */
-    /**
-     * 下载 YouTube 视频的最低规格音频
-     */
+    public Path createTempCookiesFile() throws IOException {
+        byte[] data = this.ytbCookies;
+
+        if (data == null || data.length == 0) {
+            throw new IllegalStateException("请先上传 YouTube Cookie 文件");
+        }
+
+        Path tempFile = Files.createTempFile("youtube-cookies-", ".txt");
+
+        try {
+            Files.write(tempFile, data);
+            return tempFile;
+        } catch (IOException e) {
+            Files.deleteIfExists(tempFile);
+            throw e;
+        }
+    }
+
     /**
      * 下载 YouTube 最低规格音频，直接读取到 Java 内存
-     */
-    /**
-     * 下载 YouTube 最低规格音频，直接读取到 Java 内存
+     *
+     * @param videoUrl 视频地址
      */
     public byte[] downloadAudio(String videoUrl) throws Exception {
-        log.info("videoUrl is "+videoUrl);
-//        if(1==1){
-//            log.info("test sleep");
-//            Thread.sleep(10*1000);
-//            return new byte[]{1,2};
-//        }
-        List<String> command = Arrays.asList(
-                YT_DLP,
-                "-f", "worstaudio",
-                "--no-playlist",
-                "--no-warnings",
-                "--no-progress",
-                "-o", "-",
-                videoUrl
-        );
-        long begTime = System.currentTimeMillis();
-        log.info("begTime is "+begTime);
-        Process process = new ProcessBuilder(command).start();
-        StringBuilder errorOutput = new StringBuilder();
 
-        // 后台读取错误流，但不打印
-        Thread errorThread = new Thread(() -> {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    errorOutput.append(line).append('\n');
-                }
-            } catch (IOException ignored) {
-            }
-        });
+        File cookieFile = createCookieFile(this.ytbCookies);
+        File errorFile = File.createTempFile("yt-dlp-", ".log");
 
-        errorThread.start();
-
-        byte[] audioData;
-        try (InputStream input = process.getInputStream()) {
-            audioData = IOUtils.toByteArray(input);
-        }
-        log.info("length is "+audioData.length+";spendTime is "+(System.currentTimeMillis()-begTime));
-        int exitCode = process.waitFor();
-        errorThread.join();
-
-        if (exitCode != 0 || audioData.length == 0) {
-            throw new RuntimeException(
-                    "YouTube 音频下载失败，退出码：" + exitCode
-                            + "，错误信息：" + errorOutput
+        try {
+            List<String> command = Arrays.asList(
+                    YT_DLP,
+                    "--cookies", cookieFile.getAbsolutePath(),
+                    "--js-runtimes", "deno",
+                    "-f", "worstaudio",
+                    "--no-playlist",
+                    "--no-warnings",
+                    "--no-progress",
+                    "-o", "-",
+                    videoUrl
             );
+
+            long begTime = System.currentTimeMillis();
+            log.info("开始下载 YouTube 音频");
+
+            ProcessBuilder builder = new ProcessBuilder(command);
+            builder.redirectError(errorFile);
+
+            Process process = builder.start();
+
+            byte[] audioData;
+
+            try (InputStream input = process.getInputStream()) {
+                audioData = IOUtils.toByteArray(input);
+            }
+
+            int exitCode = process.waitFor();
+
+            log.info("音频下载完成，length={} bytes，spendTime={} ms",
+                    audioData.length, System.currentTimeMillis() - begTime);
+
+            if (exitCode != 0 || audioData.length == 0) {
+                throw new RuntimeException(
+                        "YouTube 音频下载失败，退出码：" + exitCode +
+                                "，错误信息：" +
+                                new String(Files.readAllBytes(errorFile.toPath()),
+                                        StandardCharsets.UTF_8)
+                );
+            }
+
+            return audioData;
+
+        } finally {
+            Files.deleteIfExists(cookieFile.toPath());
+            Files.deleteIfExists(errorFile.toPath());
+        }
+    }
+
+    /**
+     * 创建临时 Cookie 文件
+     */
+    private File createCookieFile(byte[] cookies) throws IOException {
+
+        if (cookies == null || cookies.length == 0) {
+            throw new IllegalArgumentException("YouTube Cookie 文件不能为空");
         }
 
-        return audioData;
+        File cookieFile = File.createTempFile("youtube-cookies-", ".txt");
+
+        try {
+            Files.write(cookieFile.toPath(), cookies);
+            return cookieFile;
+        } catch (IOException e) {
+            Files.deleteIfExists(cookieFile.toPath());
+            throw e;
+        }
     }
 
     /**
@@ -159,16 +238,21 @@ public class YouTubeDownloadService {
             builder.redirectError(errorFile);
 
             Process process = builder.start();
-            String result = new String(
-                    org.apache.commons.io.IOUtils.toByteArray(process.getInputStream()),
-                    StandardCharsets.UTF_8
-            );
+
+            String result;
+
+            try (InputStream input = process.getInputStream()) {
+                result = new String(
+                        IOUtils.toByteArray(input),
+                        StandardCharsets.UTF_8
+                );
+            }
 
             int exitCode = process.waitFor();
 
             if (exitCode != 0) {
                 throw new IOException(
-                        "yt-dlp执行失败：" +
+                        "yt-dlp 执行失败：" +
                                 new String(Files.readAllBytes(errorFile.toPath()),
                                         StandardCharsets.UTF_8)
                 );
@@ -179,5 +263,17 @@ public class YouTubeDownloadService {
         } finally {
             Files.deleteIfExists(errorFile.toPath());
         }
+    }
+
+    public byte[] getYtbCookies() {
+        return ytbCookies;
+    }
+
+    public void setYtbCookies(byte[] ytbCookies) {
+        this.ytbCookies = ytbCookies;
+    }
+
+    public void saveYtbCookies(byte[] ytbCookies) {
+        this.ytbCookies = ytbCookies;
     }
 }
